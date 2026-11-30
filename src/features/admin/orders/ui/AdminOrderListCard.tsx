@@ -48,11 +48,19 @@ function getStatusLabel(status: string, kind: "purchase" | "listing", t: (key: s
 }
 
 export function AdminOrderListCard({ order, kind, onOpen }: AdminOrderListCardProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const actorLabel = kind === "purchase" ? t("admin.orders.buyer") : t("admin.sellOrders.seller");
   const totalLabel = kind === "purchase" ? t("admin.orders.totalAmount") : t("admin.sellOrders.amountToPay");
   const previewItems = order.items.slice(0, 3);
   const badgeProps = getStatusBadgeProps(order.status);
+  const dateLocale = locale === "br" ? "pt-BR" : locale === "es" ? "es-AR" : "en-US";
+  const formattedCreatedAt = new Intl.DateTimeFormat(dateLocale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(order.createdAt));
   const arsSettlement =
     order.metadata?.paymentQuote?.settlement?.currency === "ARS" &&
     typeof order.metadata.paymentQuote.settlement.amount === "number"
@@ -98,6 +106,12 @@ export function AdminOrderListCard({ order, kind, onOpen }: AdminOrderListCardPr
             <p className="mt-0.5 truncate font-mono text-xs font-medium text-[#d4cfe6] tabular-nums">
               #{order.id.slice(0, 8)}
             </p>
+            <time
+              dateTime={order.createdAt}
+              className="mt-0.5 block truncate text-[11px] text-[#8e88a6] tabular-nums"
+            >
+              {formattedCreatedAt}
+            </time>
           </div>
 
           <div className="min-w-0">

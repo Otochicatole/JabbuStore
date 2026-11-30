@@ -345,9 +345,23 @@ export function AdminTicketsPage() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 truncate text-xs text-[#9e98b6]">
-                      {ticket.user?.name || t("admin.common.unknownUser")}
-                    </p>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-xs">
+                      <p className="truncate text-[#9e98b6]">
+                        {ticket.user?.name || t("admin.common.unknownUser")}
+                      </p>
+                      <time
+                        dateTime={ticket.createdAt}
+                        className="shrink-0 text-[11px] text-[#8e88a6] tabular-nums"
+                      >
+                        {new Date(ticket.createdAt).toLocaleString(undefined, {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </time>
+                    </div>
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                       <span className="font-mono text-[#8e88a6] tabular-nums">
                         {ticket.order.type} · #{ticket.orderId.slice(0, 8)}

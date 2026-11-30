@@ -62,7 +62,19 @@ interface Quote {
 
 export function QuotesPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const dateLocale = locale === "br" ? "pt-BR" : locale === "es" ? "es-AR" : "en-US";
+  const quoteDateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(dateLocale, {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    [dateLocale],
+  );
 
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -416,6 +428,12 @@ export function QuotesPage() {
                           {quote.items.length === 1 ? "" : "s"}
                         </span>
                       </p>
+                      <time
+                        dateTime={quote.createdAt}
+                        className="mt-0.5 block text-[11px] text-[#8e88a6] tabular-nums"
+                      >
+                        {quoteDateFormatter.format(new Date(quote.createdAt))}
+                      </time>
                     </div>
                   </div>
 

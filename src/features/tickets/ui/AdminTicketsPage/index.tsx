@@ -119,11 +119,14 @@ export function AdminTicketsPage() {
       setError(null);
       try {
         const params = new URLSearchParams();
-        if (status !== "ALL") params.set("status", status);
         if (search.trim()) params.set("search", search.trim());
-        const response = await fetchWithAuth(`${BACKEND_URL}/tickets/admin?${params}`, {
-          headers: { "X-Ticket-Actor": "ADMIN" },
-        });
+        const query = params.toString();
+        const response = await fetchWithAuth(
+          `${BACKEND_URL}/tickets/admin${query ? `?${query}` : ""}`,
+          {
+            headers: { "X-Ticket-Actor": "ADMIN" },
+          },
+        );
         if (!response.ok) throw new Error(t("tickets.error.load"));
         const data: OrderTicket[] = await response.json();
         if (seq !== fetchSeqRef.current) return;
@@ -139,7 +142,7 @@ export function AdminTicketsPage() {
         }
       }
     },
-    [search, status, t],
+    [search, t],
   );
 
   const refreshTicketsSilently = useCallback(() => {
@@ -237,6 +240,25 @@ export function AdminTicketsPage() {
   const totalUnreadCount = useMemo(
     () => tickets.reduce((acc, item) => acc + (item.unreadCount || 0), 0),
     [tickets],
+  );
+
+  const statusCounts = useMemo(() => {
+    let open = 0;
+    let closed = 0;
+    for (const item of tickets) {
+      if (item.status === "OPEN") open += 1;
+      else if (item.status === "CLOSED") closed += 1;
+    }
+    return {
+      OPEN: open,
+      CLOSED: closed,
+      ALL: tickets.length,
+    } as Record<string, number>;
+  }, [tickets]);
+
+  const visibleTickets = useMemo(
+    () => (status === "ALL" ? tickets : tickets.filter((item) => item.status === status)),
+    [status, tickets],
   );
 
   const handleSelectTicket = useCallback(
@@ -343,7 +365,7 @@ export function AdminTicketsPage() {
         {/* Left Inbox Rail */}
         <div className="flex h-[480px] min-w-0 flex-col border-b border-white/[0.07] bg-[#141124] lg:h-full lg:border-r lg:border-b-0">
           {/* Inbox Toolbar: Search + Status Filter */}
-          <div className="shrink-0 space-y-2.5 border-b border-white/[0.07] bg-[#17132a] p-3">
+          <div className="shrink-0 space-y-2.5 border-b border-white/[0.07] bg-[#161229] p-3">
             <AdminSearchInput
               value={search}
               onChange={setSearch}
@@ -351,54 +373,79 @@ export function AdminTicketsPage() {
               className="w-full"
             />
 
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex flex-1 rounded-lg border border-white/[0.07] bg-[#0f0c1d] p-0.5">
-                {statusTabs.map((tab) => {
-                  const active = status === tab.value;
-                  return (
-                    <button
-                      key={tab.value}
-                      type="button"
-                      onClick={() => setStatus(tab.value)}
-                      className={`flex-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            <div className="flex w-full items-center gap-1 rounded-lg border border-white/[0.07] bg-[#0e0b1b] p-1">
+              {statusTabs.map((tab) => {
+                const active = status === tab.value;
+                const count = statusCounts[tab.value] ?? 0;
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => setStatus(tab.value)}
+                    className={`inline-flex h-8 flex-auto items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? "bg-accent text-white shadow-sm"
+                        : "text-[#a59ec0] hover:bg-white/[0.04] hover:text-white"
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`inline-flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none tabular-nums ${
                         active
-                          ? "bg-accent text-white"
-                          : "text-[#a59ec0] hover:text-white"
+                          ? "bg-black/25 text-white"
+                          : "bg-white/[0.07] text-[#c2bdd6]"
                       }`}
                     >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="shrink-0 rounded-md border border-white/[0.07] bg-[#0f0c1d] px-2 py-1 text-xs font-semibold text-[#b8b0d0] tabular-nums">
-                {tickets.length}
-              </span>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Ticket Thread List */}
           {loading ? (
-            <div className="flex-1 divide-y divide-white/[0.05] overflow-hidden p-3 space-y-3" aria-busy="true">
-              {[0, 1, 2, 3, 4].map((idx) => (
-                <div key={idx} className="flex items-start gap-3 pt-3 first:pt-0">
-                  <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-white/[0.07]" />
+            <div
+              className="min-h-0 flex-1 divide-y divide-white/[0.05] overflow-hidden"
+              aria-busy="true"
+            >
+              {[0, 1, 2, 3, 4, 5].map((idx) => (
+                <div key={idx} className="flex items-start gap-3 p-3.5 animate-pulse">
+                  <div className="relative mt-0.5 shrink-0">
+                    <div className="h-9 w-9 rounded-full bg-white/[0.08]" />
+                    <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full bg-white/[0.14] ring-2 ring-[#141124]" />
+                  </div>
                   <div className="min-w-0 flex-1 space-y-2">
-                    <div className="h-3.5 w-2/3 animate-pulse rounded bg-white/[0.08]" />
-                    <div className="h-3 w-full animate-pulse rounded bg-white/[0.05]" />
-                    <div className="h-3 w-1/2 animate-pulse rounded bg-white/[0.05]" />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="h-3 w-24 rounded bg-white/[0.09]" />
+                      <div className="h-2.5 w-10 rounded bg-white/[0.06]" />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="h-3.5 w-4/5 rounded bg-white/[0.12]" />
+                      {idx < 2 && <div className="h-4 w-5 rounded-full bg-accent/25" />}
+                    </div>
+                    <div className="h-3 w-2/3 rounded bg-white/[0.06]" />
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <div className="h-4 w-9 rounded bg-white/[0.07]" />
+                        <div className="h-3 w-16 rounded bg-white/[0.06]" />
+                        <div className="h-3 w-12 rounded bg-white/[0.06]" />
+                      </div>
+                      <div className="h-5 w-14 rounded-md bg-white/[0.07]" />
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-          ) : tickets.length === 0 ? (
+          ) : visibleTickets.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
               <MessageSquare className="h-6 w-6 text-[#8880a4]" />
               <p className="text-xs text-[#a59ec0]">{t("tickets.noTickets")}</p>
             </div>
           ) : (
             <div className="min-h-0 flex-1 divide-y divide-white/[0.05] overflow-y-auto custom-scrollbar">
-              {tickets.map((ticket) => {
+              {visibleTickets.map((ticket) => {
                 const isSelected = selectedId === ticket.id;
                 const userName = ticket.user?.name || t("admin.common.unknownUser");
                 const userInitial = userName.trim()[0]?.toUpperCase() || "U";
@@ -605,6 +652,43 @@ export function AdminTicketsPage() {
                 />
               </div>
             </>
+          ) : loading && selectedId ? (
+            <div className="flex h-full flex-col overflow-hidden animate-pulse" aria-busy="true">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#151126] px-5 py-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-white/[0.09]" />
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div className="h-4 w-44 rounded bg-white/[0.12]" />
+                      <div className="h-5 w-14 rounded-md bg-white/[0.08]" />
+                    </div>
+                    <div className="h-3 w-52 rounded bg-white/[0.07]" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-8 w-36 rounded-md bg-white/[0.07]" />
+                  <div className="h-8 w-24 rounded-md bg-white/[0.07]" />
+                  <div className="h-8 w-8 rounded-md bg-white/[0.07]" />
+                </div>
+              </div>
+              <div className="flex-1 space-y-5 p-6">
+                <div className="mx-auto h-5 w-20 rounded-full bg-white/[0.06]" />
+                <div className="flex items-end gap-2.5">
+                  <div className="h-7 w-7 rounded-full bg-white/[0.08]" />
+                  <div className="space-y-1.5">
+                    <div className="h-3 w-28 rounded bg-white/[0.07]" />
+                    <div className="h-16 w-72 rounded-2xl rounded-bl-sm bg-white/[0.06]" />
+                  </div>
+                </div>
+                <div className="flex flex-col items-end space-y-1.5">
+                  <div className="h-3 w-20 rounded bg-white/[0.07]" />
+                  <div className="h-20 w-80 rounded-2xl rounded-br-sm bg-accent/15" />
+                </div>
+              </div>
+              <div className="border-t border-white/[0.08] bg-[#110e20] p-3.5">
+                <div className="h-24 rounded-xl border border-white/[0.08] bg-[#17132a]" />
+              </div>
+            </div>
           ) : (
             <div className="flex flex-1 items-center justify-center p-8">
               <AdminEmptyState

@@ -31,7 +31,6 @@ import {
   AdminButton,
   AdminEmptyState,
   AdminHeader,
-  AdminLoadingState,
   AdminPage,
   AdminSection,
   AdminStatCard,
@@ -427,7 +426,78 @@ export function AdminAnalyticsPage() {
       </AdminSection>
 
       {loading && !data ? (
-        <AdminLoadingState label={t("common.loading")} />
+        <div className="space-y-6 animate-pulse" aria-busy="true">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            {[0, 1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-lg border border-white/[0.07] bg-[#141124] p-4 sm:p-5 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2.5 flex-1">
+                    <div className="h-3 w-24 rounded bg-white/[0.08]" />
+                    <div className="h-7 w-32 rounded bg-white/[0.12]" />
+                  </div>
+                  <div className="h-9 w-9 rounded-md bg-white/[0.07]" />
+                </div>
+                <div className="flex gap-1.5">
+                  <div className="h-5 w-20 rounded bg-white/[0.06]" />
+                  <div className="h-5 w-20 rounded bg-white/[0.06]" />
+                </div>
+                <div className="h-3 w-3/4 rounded bg-white/[0.05]" />
+              </div>
+            ))}
+          </div>
+
+          <AdminSection className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
+              <div className="space-y-2">
+                <div className="h-4 w-56 rounded bg-white/[0.1]" />
+                <div className="h-3 w-72 rounded bg-white/[0.06]" />
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-7 w-44 rounded-md bg-white/[0.07]" />
+                <div className="h-7 w-52 rounded-md bg-white/[0.07]" />
+              </div>
+            </div>
+            <div className="h-64 w-full rounded-lg border border-white/[0.05] bg-[#0d0a18] p-4 flex items-end gap-2">
+              {[42, 65, 38, 85, 55, 72, 30, 92, 60, 48, 78, 50].map((h, i) => (
+                <div
+                  key={i}
+                  style={{ height: `${h}%` }}
+                  className="flex-1 rounded-t bg-white/[0.07]"
+                />
+              ))}
+            </div>
+          </AdminSection>
+
+          <AdminSection className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-2">
+                <div className="h-4 w-52 rounded bg-white/[0.1]" />
+                <div className="h-3 w-64 rounded bg-white/[0.06]" />
+              </div>
+              <div className="h-10 w-32 rounded-lg bg-white/[0.07]" />
+            </div>
+            <div className="h-3.5 w-full rounded-full bg-white/[0.07]" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-40 rounded-xl border border-white/[0.07] bg-[#120d1d]/80 p-4 space-y-3"
+                >
+                  <div className="flex justify-between">
+                    <div className="h-4 w-28 rounded bg-white/[0.09]" />
+                    <div className="h-5 w-12 rounded bg-white/[0.08]" />
+                  </div>
+                  <div className="h-6 w-24 rounded bg-white/[0.12]" />
+                  <div className="h-1.5 w-full rounded-full bg-white/[0.06]" />
+                  <div className="h-8 w-full rounded bg-white/[0.05]" />
+                </div>
+              ))}
+            </div>
+          </AdminSection>
+        </div>
       ) : !summary ? (
         <AdminEmptyState title={t("admin.analytics.noData")} />
       ) : (

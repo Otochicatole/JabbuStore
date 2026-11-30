@@ -1,4 +1,4 @@
-import { AlertCircle, Calendar, Inbox, Loader2 } from "lucide-react";
+import { AlertCircle, Calendar, Inbox } from "lucide-react";
 
 import type { OrderTicket } from "@/features/tickets/domain/types";
 import type { TranslationParams } from "@/shared/i18n/types";
@@ -59,8 +59,22 @@ export function TicketsListPanel({
       </div>
 
       {loading && ticketsCount === 0 ? (
-        <div className="flex items-center justify-center py-24 flex-1">
-          <Loader2 className="w-8 h-8 animate-spin text-accent" />
+        <div className="p-4 sm:p-5 flex flex-col gap-3.5 animate-pulse" aria-busy="true">
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={idx}
+              className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="h-4 w-48 rounded bg-white/[0.1]" />
+                <div className="h-5 w-16 rounded-md bg-white/[0.07]" />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="h-3 w-28 rounded bg-white/[0.06]" />
+                <div className="h-3 w-20 rounded bg-white/[0.06]" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : filteredTickets.length === 0 ? (
         <div className="text-center py-24 px-6 flex-1 flex flex-col justify-center items-center relative z-10">

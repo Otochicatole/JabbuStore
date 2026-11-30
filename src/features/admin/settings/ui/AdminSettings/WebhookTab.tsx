@@ -496,9 +496,27 @@ export function WebhookTab({
         )}
 
         {loadingMeta ? (
-          <div className="flex items-center justify-center py-8 text-xs text-[#9e98b6] gap-2">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {t("common.loading")}
+          <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2 animate-pulse" aria-busy="true">
+            {[0, 1, 2, 3, 4, 5].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-lg border border-white/[0.07] bg-[#120e21] p-3.5 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2 flex-1">
+                    <div className="flex items-center gap-2">
+                      <div className="h-3.5 w-36 rounded bg-white/[0.1]" />
+                      <div className="h-4 w-28 rounded bg-white/[0.06]" />
+                    </div>
+                    <div className="h-3 w-4/5 rounded bg-white/[0.06]" />
+                  </div>
+                  <div className="h-7 w-20 rounded-md bg-accent/20" />
+                </div>
+                <div className="flex justify-end">
+                  <div className="h-3 w-20 rounded bg-white/[0.06]" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="space-y-5">

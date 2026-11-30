@@ -541,17 +541,43 @@ export function TicketChat({
         className="flex-1 min-h-0 space-y-3 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 custom-scrollbar"
       >
         {loading && (
-          <div className="space-y-4 py-2" aria-busy="true">
-            <div className="flex items-end gap-2.5">
-              <div className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-white/[0.07]" />
-              <div className="h-14 w-56 animate-pulse rounded-2xl rounded-bl-sm bg-white/[0.05]" />
+          <div className="space-y-5 py-2 animate-pulse" aria-busy="true">
+            <div className="flex items-center gap-3 py-1">
+              <div className="h-px flex-1 bg-white/[0.06]" />
+              <div className="h-5 w-20 rounded-full bg-white/[0.07]" />
+              <div className="h-px flex-1 bg-white/[0.06]" />
             </div>
-            <div className="flex justify-end">
-              <div className="h-16 w-64 animate-pulse rounded-2xl rounded-br-sm bg-accent/15" />
-            </div>
+
             <div className="flex items-end gap-2.5">
-              <div className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-white/[0.07]" />
-              <div className="h-12 w-48 animate-pulse rounded-2xl rounded-bl-sm bg-white/[0.05]" />
+              <div className="h-7 w-7 shrink-0 rounded-full bg-white/[0.09]" />
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 px-1">
+                  <div className="h-2.5 w-20 rounded bg-white/[0.09]" />
+                  <div className="h-2.5 w-10 rounded bg-white/[0.06]" />
+                </div>
+                <div className="w-64 sm:w-80 space-y-2 rounded-2xl rounded-bl-sm border border-white/[0.07] bg-[#18142b] p-3.5">
+                  <div className="h-3 w-full rounded bg-white/[0.1]" />
+                  <div className="h-3 w-3/4 rounded bg-white/[0.08]" />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-end space-y-1.5">
+              <div className="flex items-center gap-2 px-1">
+                <div className="h-2.5 w-12 rounded bg-white/[0.09]" />
+                <div className="h-2.5 w-10 rounded bg-white/[0.06]" />
+              </div>
+              <div className="w-60 sm:w-72 space-y-2.5 rounded-2xl rounded-br-sm border border-accent/25 bg-[#291a45]/60 p-3.5">
+                <div className="h-32 w-full rounded-lg bg-white/[0.07]" />
+                <div className="h-3 w-5/6 rounded bg-white/[0.12]" />
+              </div>
+            </div>
+
+            <div className="flex items-end gap-2.5">
+              <div className="h-7 w-7 shrink-0 rounded-full bg-white/[0.09]" />
+              <div className="w-52 sm:w-64 space-y-2 rounded-2xl rounded-bl-sm border border-white/[0.07] bg-[#18142b] p-3.5">
+                <div className="h-3 w-4/5 rounded bg-white/[0.1]" />
+              </div>
             </div>
           </div>
         )}

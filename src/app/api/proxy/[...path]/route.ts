@@ -8,7 +8,7 @@ const BACKEND_INTERNAL_URL = process.env.BACKEND_INTERNAL_URL || 'http://localho
 // URL pública del backend (la del túnel) para detectar redirects internos del backend
 const BACKEND_PUBLIC_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
-// Cabeceras HTTP/1.1 prohibidas en HTTP/2 y cabeceras de conexión que no deben reenviarse
+// Cabeceras HTTP/1.1 prohibidas en HTTP/2 y cabeceras que no deben reenviarse cuando se reconstruye la petición
 const HOP_BY_HOP_HEADERS = [
   'host',
   'connection',
@@ -18,7 +18,38 @@ const HOP_BY_HOP_HEADERS = [
   'upgrade',
   'te',
   'trailer',
+  'content-length',
+  'content-encoding',
+  'expect',
+  'accept-encoding',
 ];
+
+const DEFAULT_PROXY_TIMEOUT_MS = 35_000;
+const LONG_PROXY_TIMEOUT_MS = 120_000;
+
+function resolveProxyTimeoutMs(path: string) {
+  if (
+    path.includes('sync') ||
+    path.includes('refresh') ||
+    path.includes('validate') ||
+    path.includes('simulate')
+  ) {
+    return LONG_PROXY_TIMEOUT_MS;
+  }
+  return DEFAULT_PROXY_TIMEOUT_MS;
+}
+
+function isTransientHeaderTimeoutError(error: unknown) {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as { code?: string; message?: string; cause?: { code?: string } };
+  const code = err.code || err.cause?.code || '';
+  return (
+    code === 'UND_ERR_HEADERS_TIMEOUT' ||
+    code === 'UND_ERR_SOCKET' ||
+    code === 'ECONNRESET' ||
+    (typeof err.message === 'string' && err.message.includes('HeadersTimeoutError'))
+  );
+}
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -124,6 +155,11 @@ async function handleProxy(req: NextRequest, { params }: { params: Promise<{ pat
   for (const header of HOP_BY_HOP_HEADERS) {
     headers.delete(header);
   }
+  for (const key of Array.from(headers.keys())) {
+    if (key.startsWith(':')) {
+      headers.delete(key);
+    }
+  }
 
   // Inyectar cookies de autenticación manualmente
   const cookieArray: string[] = [];
@@ -136,19 +172,46 @@ async function handleProxy(req: NextRequest, { params }: { params: Promise<{ pat
     headers.delete('cookie');
   }
 
-  const fetchOptions: RequestInit = {
-    method: req.method,
-    headers,
-    // manual para poder inspeccionar los redirects y decidir qué hacer con ellos
-    redirect: 'manual',
-  };
-
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    fetchOptions.body = await req.arrayBuffer();
+  const method = req.method.toUpperCase();
+  let bodyBuffer: ArrayBuffer | undefined;
+  if (method !== 'GET' && method !== 'HEAD') {
+    bodyBuffer = await req.arrayBuffer();
   }
 
+  const timeoutMs = resolveProxyTimeoutMs(path);
+  const canRetryTransient = method === 'GET' || method === 'HEAD';
+
+  const executeUpstreamFetch = async (): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error('PROXY_UPSTREAM_TIMEOUT')), timeoutMs);
+    try {
+      const fetchOptions: RequestInit = {
+        method: req.method,
+        headers,
+        redirect: 'manual',
+        cache: 'no-store',
+        signal: controller.signal,
+      };
+      if (bodyBuffer !== undefined) {
+        fetchOptions.body = bodyBuffer;
+      }
+      return await fetch(targetUrl, fetchOptions);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   try {
-    const response = await fetch(targetUrl, fetchOptions);
+    let response: Response;
+    try {
+      response = await executeUpstreamFetch();
+    } catch (firstError) {
+      if (canRetryTransient && isTransientHeaderTimeoutError(firstError)) {
+        response = await executeUpstreamFetch();
+      } else {
+        throw firstError;
+      }
+    }
 
     // Manejo inteligente de redirects
     if (response.status >= 300 && response.status < 400) {
@@ -187,10 +250,17 @@ async function handleProxy(req: NextRequest, { params }: { params: Promise<{ pat
       headers: responseHeaders,
     });
   } catch (error: unknown) {
-    console.error('Proxy Error:', error);
+    const isTimeout =
+      isTransientHeaderTimeoutError(error) ||
+      (error instanceof Error && (error.name === 'AbortError' || error.message === 'PROXY_UPSTREAM_TIMEOUT'));
+    console.error(`[Proxy Error] ${method} /${path}:`, error);
     return NextResponse.json(
-      { error: 'No se pudo conectar con el backend. Asegúrate de que está corriendo en ' + BACKEND_INTERNAL_URL },
-      { status: 502 }
+      {
+        error: isTimeout
+          ? `Tiempo de espera agotado conectando con el backend en /api/${path}.`
+          : 'No se pudo conectar con el backend. Asegúrate de que está corriendo en ' + BACKEND_INTERNAL_URL,
+      },
+      { status: isTimeout ? 504 : 502 }
     );
   }
 }

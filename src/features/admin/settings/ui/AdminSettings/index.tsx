@@ -316,12 +316,15 @@ export function AdminSettings() {
         },
         body: JSON.stringify({ webhookUrl: settings.webhookUrl || null }),
       });
-      if (!res.ok) throw new Error(t("admin.settings.saveError"));
+      if (!res.ok) {
+        const errPayload = await res.json().catch(() => null);
+        throw new Error(errPayload?.error || t("admin.settings.saveError"));
+      }
       setSavedWebhook(true);
       setTimeout(() => setSavedWebhook(false), 2500);
     } catch (err) {
       console.error(err);
-      setSaveError(t("admin.settings.saveError"));
+      setSaveError(err instanceof Error ? err.message : t("admin.settings.saveError"));
     } finally {
       setSavingWebhook(false);
     }

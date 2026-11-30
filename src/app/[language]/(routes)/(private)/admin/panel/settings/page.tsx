@@ -1,7 +1,7 @@
-import { AdminSettings } from "@/features/admin/settings/ui/AdminSettings";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/features/admin/auth/requireAdmin";
 
-export default async function AdminSettingsPage({
+export default async function AdminSettingsIndexPage({
   params,
 }: {
   params: Promise<{ language: string }>;
@@ -9,5 +9,5 @@ export default async function AdminSettingsPage({
   const { language } = await params;
   await requireAdmin(language);
 
-  return <AdminSettings />;
+  redirect(`/${language}/admin/panel/settings/pricing`);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   CheckCircle2,
   ChevronDown,
@@ -121,8 +122,26 @@ export function WebhookTab({
   onSubmit,
 }: WebhookTabProps) {
   const { t } = useI18n();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  const [activeSubTab, setActiveSubTab] = useState<WebhookSubTab>("config");
+  const rawTabParam = searchParams.get("tab");
+  const activeSubTab: WebhookSubTab =
+    rawTabParam === "simulations" || rawTabParam === "logs" ? rawTabParam : "config";
+
+  const handleSelectSubTab = (tab: WebhookSubTab) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "config") {
+      params.delete("tab");
+    } else {
+      params.set("tab", tab);
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    if (tab === "logs") void fetchLogs();
+  };
+
   const [catalog, setCatalog] = useState<WebhookEventCatalogItem[]>([]);
   const [logs, setLogs] = useState<WebhookDeliveryLog[]>([]);
   const [loadingMeta, setLoadingMeta] = useState(true);
@@ -337,10 +356,7 @@ export function WebhookTab({
             <button
               key={tab.id}
               type="button"
-              onClick={() => {
-                setActiveSubTab(tab.id);
-                if (tab.id === "logs") void fetchLogs();
-              }}
+              onClick={() => handleSelectSubTab(tab.id)}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 isActive
                   ? "bg-accent text-white shadow-sm"

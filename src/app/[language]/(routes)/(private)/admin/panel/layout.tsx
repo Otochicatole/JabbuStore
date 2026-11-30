@@ -318,6 +318,7 @@ export default function AdminLayout({
             href: "/admin/panel/settings",
             icon: Settings,
             group: sysLabel,
+            matchPrefixes: ["/admin/panel/settings/"],
           },
         ],
       },

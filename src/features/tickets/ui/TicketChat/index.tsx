@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ExternalLink, ImagePlus, Loader2, Send, X } from "lucide-react";
+import {
+  ExternalLink,
+  ImagePlus,
+  Loader2,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { BACKEND_URL, fetchWithAuth } from "@/shared/lib/api";
 import { useI18n } from "@/shared/i18n/I18nProvider";
 import type {
@@ -61,6 +69,18 @@ function buildAttachmentUrl(ticketId: string, attachmentId: string, actor: Ticke
   return `${BACKEND_URL}/tickets/${ticketId}/attachments/${attachmentId}?actor=${actor}`;
 }
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(0)} KB`;
+  return `${(kb / 1024).toFixed(1)} MB`;
+}
+
+function getDayKey(isoDate: string): string {
+  const d = new Date(isoDate);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
 export function TicketChat({
   ticket,
   actor,
@@ -108,6 +128,29 @@ export function TicketChat({
   const pendingAttachments = pendingByKey[cacheKey] ?? EMPTY_PENDING;
   const error = errorByKey[cacheKey] ?? null;
   const sending = sendingKey === cacheKey;
+
+  const dateLocale = locale === "br" ? "pt-BR" : locale === "es" ? "es-AR" : "en-US";
+
+  const formatDayHeader = useCallback(
+    (isoDate: string) => {
+      const target = new Date(isoDate);
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
+      const yesterdayKey = `${yesterday.getFullYear()}-${yesterday.getMonth()}-${yesterday.getDate()}`;
+      const key = getDayKey(isoDate);
+
+      if (key === todayKey) return t("tickets.today");
+      if (key === yesterdayKey) return t("tickets.yesterday");
+      return target.toLocaleDateString(dateLocale, {
+        day: "numeric",
+        month: "short",
+        year: target.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+      });
+    },
+    [dateLocale, t],
+  );
 
   const setDraftForKey = useCallback(
     (nextDraft: string) => {
@@ -300,7 +343,6 @@ export function TicketChat({
     };
   }, [actor, appendMessageForKey, t, ticket.id]);
 
-  // Keep scrolling strictly inside the inner message container without outer layout jumps
   useEffect(() => {
     const container = listRef.current;
     if (!container || loading) return;
@@ -433,7 +475,10 @@ export function TicketChat({
   const containerSizeClass =
     fullscreen || fillHeight
       ? "h-full min-h-0 w-full min-w-0"
-      : "h-[520px] w-full min-w-0 rounded-lg border border-white/10";
+      : "h-[540px] w-full min-w-0 rounded-xl border border-white/10";
+
+  const customerName = ticket.user?.name || t("tickets.clientLabel");
+  const customerInitial = customerName.trim()[0]?.toUpperCase() || "U";
 
   return (
     <div
@@ -457,173 +502,268 @@ export function TicketChat({
           addFilesForKey(dropped);
         }
       }}
-      className={`relative flex flex-col overflow-hidden bg-[#0d0b16] ${containerSizeClass}`}
+      className={`relative flex flex-col overflow-hidden bg-[#0c0a16] ${containerSizeClass}`}
     >
       {isDraggingOver && (
-        <div className="pointer-events-none absolute inset-2 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-[#0d0b16]/90 backdrop-blur-sm">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <ImagePlus className="h-8 w-8 text-accent" />
-            <p className="text-xs font-semibold text-white">{t("tickets.dropImagesHere")}</p>
+        <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-[#110e20]/95 backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-2.5 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-accent/35 bg-accent/15 text-accent">
+              <ImagePlus className="h-6 w-6" />
+            </div>
+            <p className="text-sm font-semibold text-white">{t("tickets.dropImagesHere")}</p>
           </div>
         </div>
       )}
 
       {!hideHeader && (
-        <div className="shrink-0 border-b border-white/10 px-4 py-3.5">
+        <div className="shrink-0 border-b border-white/[0.08] bg-[#131024] px-4 py-3.5">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="min-w-0 truncate text-sm font-black text-white">{ticket.subject}</h3>
+            <h3 className="min-w-0 truncate text-sm font-semibold text-white">{ticket.subject}</h3>
             <span
-              className={`shrink-0 rounded px-2.5 py-1 text-[10px] font-black ${
+              className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                 ticket.status === "OPEN"
-                  ? "bg-emerald-500/10 text-emerald-300"
-                  : "bg-white/5 text-white/40"
+                  ? "border-emerald-500/25 bg-emerald-500/12 text-emerald-300"
+                  : "border-white/10 bg-white/[0.05] text-[#b4adc9]"
               }`}
             >
               {t(`tickets.status.${ticket.status.toLowerCase()}`)}
             </span>
           </div>
-          <p className="mt-1 truncate text-[10px] font-mono text-white/35">#{ticket.orderId}</p>
+          <p className="mt-1 truncate text-xs font-mono text-[#9d96b8] tabular-nums">
+            #{ticket.orderId}
+          </p>
         </div>
       )}
 
+      {/* Message Stream */}
       <div
         ref={listRef}
-        className="flex-1 min-h-0 space-y-3 overflow-y-auto overflow-x-hidden p-4 sm:p-5 custom-scrollbar"
+        className="flex-1 min-h-0 space-y-3 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 custom-scrollbar"
       >
         {loading && (
-          <div className="flex h-full items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-accent" />
+          <div className="space-y-4 py-2" aria-busy="true">
+            <div className="flex items-end gap-2.5">
+              <div className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-white/[0.07]" />
+              <div className="h-14 w-56 animate-pulse rounded-2xl rounded-bl-sm bg-white/[0.05]" />
+            </div>
+            <div className="flex justify-end">
+              <div className="h-16 w-64 animate-pulse rounded-2xl rounded-br-sm bg-accent/15" />
+            </div>
+            <div className="flex items-end gap-2.5">
+              <div className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-white/[0.07]" />
+              <div className="h-12 w-48 animate-pulse rounded-2xl rounded-bl-sm bg-white/[0.05]" />
+            </div>
           </div>
         )}
+
         {!loading && messages.length === 0 && (
-          <div className="flex h-full items-center justify-center">
-            <p className="text-center text-xs text-white/35">{t("tickets.noMessages")}</p>
+          <div className="flex h-full flex-col items-center justify-center gap-2 py-12 text-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-[#17132a] text-[#a79fc0]">
+              <MessageSquare className="h-5 w-5" />
+            </div>
+            <p className="text-xs text-[#a79fc0]">{t("tickets.noMessages")}</p>
           </div>
         )}
+
         {!loading &&
-          messages.map((message) => {
+          messages.map((message, index) => {
             const mine = message.senderType === actor;
+            const isSenderAdmin = message.senderType === "ADMIN";
+            const prevMsg = index > 0 ? messages[index - 1] : null;
+            const currentDayKey = getDayKey(message.createdAt);
+            const prevDayKey = prevMsg ? getDayKey(prevMsg.createdAt) : null;
+            const showDayDivider = currentDayKey !== prevDayKey;
+
+            const isGroupedWithPrev =
+              !showDayDivider &&
+              prevMsg &&
+              prevMsg.senderType === message.senderType &&
+              new Date(message.createdAt).getTime() - new Date(prevMsg.createdAt).getTime() <
+                5 * 60 * 1000;
+
             const attachments: TicketAttachment[] = Array.isArray(message.attachments)
               ? message.attachments
               : [];
+
+            const timeLabel = new Date(message.createdAt).toLocaleTimeString(dateLocale, {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+
             return (
-              <div key={message.id} className={`flex min-w-0 ${mine ? "justify-end" : "justify-start"}`}>
+              <div key={message.id} className="space-y-3">
+                {showDayDivider && (
+                  <div className="flex items-center gap-3 py-2">
+                    <div className="h-px flex-1 bg-white/[0.07]" />
+                    <span className="rounded-full border border-white/[0.08] bg-[#161228] px-3 py-0.5 text-[11px] font-medium text-[#b5add0] tabular-nums">
+                      {formatDayHeader(message.createdAt)}
+                    </span>
+                    <div className="h-px flex-1 bg-white/[0.07]" />
+                  </div>
+                )}
+
                 <div
-                  className={`min-w-0 max-w-[82%] sm:max-w-[75%] rounded-xl px-3.5 py-2.5 space-y-2 ${
-                    mine ? "bg-accent/20 text-white" : "bg-white/5 text-white/85"
-                  }`}
+                  className={`flex min-w-0 items-end gap-2.5 ${
+                    mine ? "justify-end" : "justify-start"
+                  } ${isGroupedWithPrev ? "-mt-1.5" : ""}`}
                 >
-                  {attachments.length > 0 && (
-                    <div
-                      className={`grid gap-1.5 ${
-                        attachments.length > 1 ? "grid-cols-2" : "grid-cols-1"
-                      }`}
-                    >
-                      {attachments.map((att) => {
-                        const imgUrl = buildAttachmentUrl(ticket.id, att.id, actor);
-                        return (
-                          <button
-                            key={att.id}
-                            type="button"
-                            onClick={() =>
-                              setLightboxImage({
-                                url: imgUrl,
-                                fileName: att.fileName,
-                              })
-                            }
-                            title={t("tickets.openFullImage")}
-                            className="group relative overflow-hidden rounded-lg border border-white/10 bg-black/30 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={imgUrl}
-                              alt={att.fileName}
-                              loading="lazy"
-                              className="max-h-60 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                            />
-                          </button>
-                        );
-                      })}
+                  {/* Incoming Avatar */}
+                  {!mine && (
+                    <div className="w-7 shrink-0">
+                      {!isGroupedWithPrev && (
+                        isSenderAdmin ? (
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-accent/35 bg-accent/15 text-fuchsia-200">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                          </div>
+                        ) : ticket.user?.avatar ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={ticket.user.avatar}
+                            alt={customerName}
+                            className="h-7 w-7 rounded-full border border-white/15 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#1e1936] text-xs font-semibold text-white">
+                            {customerInitial}
+                          </div>
+                        )
+                      )}
                     </div>
                   )}
 
-                  {message.body && (
-                    <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm">
-                      {message.body}
-                    </p>
-                  )}
+                  <div
+                    className={`flex min-w-0 max-w-[82%] sm:max-w-[70%] flex-col ${
+                      mine ? "items-end" : "items-start"
+                    }`}
+                  >
+                    {!isGroupedWithPrev && (
+                      <div className="mb-1 flex items-center gap-2 px-1 text-[11px]">
+                        <span className="font-semibold text-[#d2cbe8]">
+                          {mine
+                            ? t("tickets.youPrefix")
+                            : isSenderAdmin
+                              ? t("tickets.supportLabel")
+                              : customerName}
+                        </span>
+                        <span className="text-[#968eb2] tabular-nums">{timeLabel}</span>
+                      </div>
+                    )}
 
-                  <p className="text-right text-[10px] text-white/40 tabular-nums">
-                    {new Date(message.createdAt).toLocaleString(locale === "es" ? "es-AR" : "en-US")}
-                  </p>
+                    <div
+                      className={`min-w-0 w-full rounded-2xl px-3.5 py-2.5 space-y-2 ${
+                        mine
+                          ? "rounded-br-sm border border-accent/35 bg-[#291a45] text-white"
+                          : "rounded-bl-sm border border-white/[0.08] bg-[#18142b] text-[#f1eef9]"
+                      }`}
+                    >
+                      {attachments.length > 0 && (
+                        <div
+                          className={`grid gap-1.5 ${
+                            attachments.length > 1 ? "grid-cols-2" : "grid-cols-1"
+                          }`}
+                        >
+                          {attachments.map((att) => {
+                            const imgUrl = buildAttachmentUrl(ticket.id, att.id, actor);
+                            return (
+                              <button
+                                key={att.id}
+                                type="button"
+                                onClick={() =>
+                                  setLightboxImage({
+                                    url: imgUrl,
+                                    fileName: att.fileName,
+                                  })
+                                }
+                                title={t("tickets.openFullImage")}
+                                className="group relative overflow-hidden rounded-lg border border-white/12 bg-black/40 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={imgUrl}
+                                  alt={att.fileName}
+                                  loading="lazy"
+                                  className="max-h-64 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                                />
+                                <div className="flex items-center justify-between gap-2 bg-black/65 px-2.5 py-1 text-[10px] text-[#ded8f0]">
+                                  <span className="truncate">{att.fileName}</span>
+                                  <span className="shrink-0 tabular-nums">
+                                    {formatBytes(att.size)}
+                                  </span>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {message.body && (
+                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[13px] sm:text-sm leading-relaxed">
+                          {message.body}
+                        </p>
+                      )}
+
+                      {isGroupedWithPrev && (
+                        <p
+                          className={`text-right text-[10px] tabular-nums ${
+                            mine ? "text-fuchsia-200/75" : "text-[#9d95b8]"
+                          }`}
+                        >
+                          {timeLabel}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             );
           })}
       </div>
 
-      <div className="shrink-0 border-t border-white/10 bg-[#0d0b16]">
-        {error && <p className="px-3 pt-2 text-[11px] font-medium text-red-400">{error}</p>}
-
-        {pendingAttachments.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5">
-            {pendingAttachments.map((att) => (
-              <div
-                key={att.id}
-                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-black/40"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={att.previewUrl}
-                  alt={att.file.name}
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => removePendingAttachment(att.id)}
-                  aria-label={t("tickets.removeAttachment")}
-                  className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-white hover:bg-rose-500 transition-colors cursor-pointer"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-            <span className="text-[11px] text-white/45 tabular-nums">
-              {pendingAttachments.length}/{MAX_ATTACHMENTS}
-            </span>
-          </div>
+      {/* Unified Composer Dock */}
+      <div className="shrink-0 border-t border-white/[0.08] bg-[#110e20] p-3 sm:p-3.5">
+        {error && (
+          <p className="mb-2 rounded-md border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200">
+            {error}
+          </p>
         )}
 
-        <div className="flex items-end gap-2 p-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            multiple
-            className="hidden"
-            onChange={(event) => {
-              const selected = Array.from(event.target.files || []);
-              if (selected.length > 0) {
-                addFilesForKey(selected);
-              }
-              event.target.value = "";
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={
-              ticket.status === "CLOSED" ||
-              sending ||
-              pendingAttachments.length >= MAX_ATTACHMENTS
-            }
-            title={t("tickets.attachImage")}
-            aria-label={t("tickets.attachImage")}
-            className="flex h-14 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-white/10 bg-white/[0.03] text-white/75 hover:border-accent/40 hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 transition-colors"
-          >
-            <ImagePlus className="h-4 w-4" />
-          </button>
+        <div className="rounded-xl border border-white/[0.1] bg-[#17132a] transition-colors focus-within:border-accent/55">
+          {pendingAttachments.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2.5 border-b border-white/[0.07] px-3 py-2.5">
+              {pendingAttachments.map((att) => (
+                <div
+                  key={att.id}
+                  className="group relative flex items-center gap-2 rounded-lg border border-white/12 bg-[#100d1e] p-1.5 pr-2.5"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={att.previewUrl}
+                    alt={att.file.name}
+                    className="h-11 w-11 shrink-0 rounded object-cover"
+                  />
+                  <div className="min-w-0 max-w-[120px]">
+                    <p className="truncate text-[11px] font-medium text-white">
+                      {att.file.name}
+                    </p>
+                    <p className="text-[10px] text-[#9e96b8] tabular-nums">
+                      {formatBytes(att.file.size)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removePendingAttachment(att.id)}
+                    aria-label={t("tickets.removeAttachment")}
+                    className="ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/10 text-white hover:bg-rose-500 transition-colors cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+              <span className="ml-auto text-[11px] font-medium text-[#9e96b8] tabular-nums">
+                {pendingAttachments.length}/{MAX_ATTACHMENTS}
+              </span>
+            </div>
+          )}
 
           <textarea
             value={body}
@@ -646,21 +786,66 @@ export function TicketChat({
             }
             disabled={ticket.status === "CLOSED" || sending}
             rows={2}
-            className="h-14 min-w-0 flex-1 resize-none rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-white outline-none focus:border-accent/40 disabled:opacity-40"
+            className="w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1.5 text-sm text-white placeholder:text-[#8880a4] outline-none disabled:opacity-40"
           />
-          <button
-            type="button"
-            onClick={() => void send()}
-            disabled={
-              (!body.trim() && pendingAttachments.length === 0) ||
-              sending ||
-              ticket.status === "CLOSED"
-            }
-            className="flex h-14 w-12 shrink-0 cursor-pointer items-center justify-center rounded-md bg-gradient-to-r from-accent to-fuchsia-600 text-white disabled:cursor-not-allowed disabled:opacity-30 hover:brightness-110 transition-all"
-            aria-label={t("tickets.send")}
-          >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </button>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-2.5 py-2">
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                multiple
+                className="hidden"
+                onChange={(event) => {
+                  const selected = Array.from(event.target.files || []);
+                  if (selected.length > 0) {
+                    addFilesForKey(selected);
+                  }
+                  event.target.value = "";
+                }}
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={
+                  ticket.status === "CLOSED" ||
+                  sending ||
+                  pendingAttachments.length >= MAX_ATTACHMENTS
+                }
+                title={t("tickets.attachImage")}
+                aria-label={t("tickets.attachImage")}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2.5 text-xs font-medium text-[#d0c9e8] hover:border-accent/40 hover:bg-white/[0.08] hover:text-white disabled:cursor-not-allowed disabled:opacity-35 transition-colors cursor-pointer"
+              >
+                <ImagePlus className="h-3.5 w-3.5 text-accent" />
+                <span>{t("tickets.attachImage")}</span>
+              </button>
+
+              <span className="hidden xl:inline text-[11px] text-[#8d85a8]">
+                {t("tickets.composerHint")}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void send()}
+              disabled={
+                (!body.trim() && pendingAttachments.length === 0) ||
+                sending ||
+                ticket.status === "CLOSED"
+              }
+              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3.5 text-xs font-semibold text-white hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-35 transition-colors"
+              aria-label={t("tickets.send")}
+            >
+              {sending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              <span>{t("tickets.send")}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -677,7 +862,7 @@ export function TicketChat({
               className="relative flex max-h-[92vh] max-w-[92vw] flex-col items-center gap-3"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex w-full items-center justify-between gap-4 rounded-lg border border-white/10 bg-[#141124]/95 px-3.5 py-2 text-xs text-white">
+              <div className="flex w-full items-center justify-between gap-4 rounded-lg border border-white/12 bg-[#141124]/95 px-3.5 py-2 text-xs text-white">
                 <span className="truncate font-mono">{lightboxImage.fileName}</span>
                 <div className="flex items-center gap-2 shrink-0">
                   <a

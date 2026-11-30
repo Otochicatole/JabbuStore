@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import Image from "next/image";
 import { useInventory } from "../../context/InventoryContext";
 import { InventoryCard } from "../InventoryCard";
 import { SteamLoginButton } from "@/shared/components/SteamLoginButton";
@@ -100,15 +101,13 @@ export const InventoryGrid = ({ variant = "sell" }: InventoryGridProps) => {
           {/* Glow Effects */}
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-accent/10 blur-[60px] rounded-full transition-opacity duration-500 group-hover:bg-accent/15" />
 
-          <div className="w-20 h-20 rounded-2xl bg-accent/5 border border-accent/20 flex items-center justify-center mb-6 relative z-10 shadow-inner">
-            <svg
-              viewBox="0 0 24 24"
-              className="w-10 h-10 fill-current text-accent"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path d="M12 .002C5.372.002 0 5.374 0 12c0 1.034.133 2.036.381 2.991l5.483 2.27c.224-.134.484-.216.761-.216.14 0 .272.023.398.061l2.508-3.66a3.11 3.11 0 0 1-.035-3.136c.038-.07.078-.139.123-.205.81-1.18 2.39-1.488 3.528-.688 1.139.8 1.436 2.36.626 3.539-.374.545-.929.89-1.54.996l-1.077 4.195c.002.016.006.03.006.046 0 1.258-1.018 2.278-2.275 2.278-.293 0-.57-.058-.823-.16L2.35 20.916C4.832 22.84 7.95 24 11.34 24 18.332 24 24 18.332 24 11.34S18.332-.002 11.34-.002h.66zm-.92 14.507c.803 0 1.453.651 1.453 1.454a1.454 1.454 0 1 1-1.453-1.454zm1.378-4.577a1.64 1.64 0 1 0-3.279.002 1.64 1.64 0 0 0 3.279-.002z" />
-            </svg>
-          </div>
+          <Image
+            src="/steam.webp"
+            alt="Steam"
+            width={112}
+            height={112}
+            className="w-24 h-24 sm:w-28 sm:h-28 object-contain mb-6 relative z-10"
+          />
 
           <div className="relative z-10 max-w-sm flex flex-col items-center">
             <p className="text-lg font-black text-white uppercase tracking-wider mb-2">

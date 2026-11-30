@@ -99,7 +99,7 @@ export default function Home() {
   return (
     <main className="w-full min-h-dvh bg-[#090612] text-white pt-16 overflow-x-clip">
       {/* SECTION 1: HERO — Cyber pattern backdrop + CanvasUI Glitch headline */}
-      <section className="relative w-full bg-[#050505] px-5 sm:px-8 lg:px-12 py-16 sm:py-24 lg:py-28 overflow-hidden">
+      <section className="relative w-full bg-[#050505] px-5 sm:px-8 lg:px-12 py-16 sm:py-28 lg:py-34 overflow-hidden">
         <div aria-hidden="true" className="cyber-pattern pointer-events-none absolute inset-0" />
 
         <div className="relative z-20 mx-auto max-w-[1440px]">

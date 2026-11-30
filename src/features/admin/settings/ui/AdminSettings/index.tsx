@@ -24,6 +24,7 @@ import { CredentialsTab } from "./CredentialsTab";
 import { SyncTab } from "./SyncTab";
 import { HomeStatsTab } from "./HomeStatsTab";
 import { SponsorsTab } from "./SponsorsTab";
+import { RulesTab } from "./RulesTab";
 
 export interface SettingsState {
   globalPriceModifierType: string;
@@ -53,6 +54,8 @@ export interface SettingsState {
   homeStatsAvailableSkins: string;
   homeStatsTransactions: string;
   homeStatsOnlineSupport: string;
+  autoRejectEnabled: boolean;
+  autoRejectDays: number;
 }
 
 export function AdminSettings() {
@@ -86,6 +89,8 @@ export function AdminSettings() {
     homeStatsAvailableSkins: "45K+",
     homeStatsTransactions: "2.5M+",
     homeStatsOnlineSupport: "24/7",
+    autoRejectEnabled: false,
+    autoRejectDays: 1,
   });
 
   const [loading, setLoading] = useState(true);
@@ -98,6 +103,7 @@ export function AdminSettings() {
   const [savingPaymentMethods, setSavingPaymentMethods] = useState(false);
   const [savingManualTransfer, setSavingManualTransfer] = useState(false);
   const [savingHomeStats, setSavingHomeStats] = useState(false);
+  const [savingRules, setSavingRules] = useState(false);
   const [savedPricing, setSavedPricing] = useState(false);
   const [savedUserSell, setSavedUserSell] = useState(false);
   const [savedResell, setSavedResell] = useState(false);
@@ -105,12 +111,14 @@ export function AdminSettings() {
   const [savedPaymentMethods, setSavedPaymentMethods] = useState(false);
   const [savedManualTransfer, setSavedManualTransfer] = useState(false);
   const [savedHomeStats, setSavedHomeStats] = useState(false);
+  const [savedRules, setSavedRules] = useState(false);
 
   const getTabLabel = (tabId: Tab) => {
     const labels: Record<Tab, string> = {
       precios: t("admin.settings.pricing"),
       venta: t("admin.settings.userSell"),
       reventa: t("admin.settings.resell"),
+      reglas: t("admin.settings.rules"),
       limites: t("admin.settings.limits"),
       pagos: t("admin.settings.payments"),
       credenciales: t("admin.settings.credentials"),
@@ -128,6 +136,7 @@ export function AdminSettings() {
       precios: t("admin.settings.pricingDesc"),
       venta: t("admin.settings.userSellDesc"),
       reventa: t("admin.settings.resellDesc"),
+      reglas: t("admin.settings.rulesDesc"),
       limites: t("admin.settings.limitsDesc"),
       pagos: t("admin.settings.paymentsDesc"),
       credenciales: t("admin.settings.credentialsDesc"),
@@ -146,6 +155,11 @@ export function AdminSettings() {
         id: "pricing",
         label: t("admin.settings.group.pricing"),
         tabs: TABS.filter((item) => item.id === "precios" || item.id === "reventa"),
+      },
+      {
+        id: "rules",
+        label: t("admin.settings.group.rules"),
+        tabs: TABS.filter((item) => item.id === "reglas"),
       },
       {
         id: "payments",
@@ -430,6 +444,41 @@ export function AdminSettings() {
     }
   };
 
+  const handleRulesSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingRules(true);
+    setSaveError(null);
+    try {
+      const normalizedDays = Math.max(1, Math.min(365, Math.floor(Number(settings.autoRejectDays) || 1)));
+      const res = await fetch(`${BACKEND_URL}/admin/marketplace/settings/rules`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Tunnel-Skip-AntiPhishing-Page": "true",
+        },
+        body: JSON.stringify({
+          autoRejectEnabled: settings.autoRejectEnabled,
+          autoRejectDays: normalizedDays,
+        }),
+      });
+      if (!res.ok) throw new Error(t("admin.settings.saveError"));
+      const saved = await res.json();
+      setSettings((prev) => ({
+        ...prev,
+        autoRejectEnabled: Boolean(saved.autoRejectEnabled),
+        autoRejectDays: Number(saved.autoRejectDays) || normalizedDays,
+      }));
+      setSavedRules(true);
+      setTimeout(() => setSavedRules(false), 2500);
+    } catch (err) {
+      console.error(err);
+      setSaveError(t("admin.settings.saveError"));
+    } finally {
+      setSavingRules(false);
+    }
+  };
+
   if (loading) {
     return (
       <AdminPage>
@@ -593,6 +642,16 @@ export function AdminSettings() {
           )}
 
           {activeTab === "sponsors" && <SponsorsTab />}
+
+          {activeTab === "reglas" && (
+            <RulesTab
+              settings={settings}
+              setSettings={setSettings}
+              saving={savingRules}
+              saved={savedRules}
+              onSubmit={handleRulesSubmit}
+            />
+          )}
         </div>
       </div>
     </AdminPage>

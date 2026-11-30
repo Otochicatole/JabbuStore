@@ -23,6 +23,7 @@ import { useI18n } from "@/shared/i18n/I18nProvider";
 import { AlertConfirmModal } from "@/shared/components/AlertConfirmModal";
 import { Money } from "@/features/currency/ui/Money";
 import { useCurrency } from "@/features/currency/context/CurrencyContext";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 
 interface QuoteItem {
   id: string;
@@ -305,17 +306,24 @@ export function QuotesPage() {
                         </span>
                       </div>
 
-                      <p className="text-sm text-[#84849b] mt-1 font-bold">
-                        {new Date(quote.createdAt).toLocaleDateString(undefined, {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                        {" · "}
-                        {t("quotes.itemsCount", { count: quote.items.length })}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2 text-sm text-[#84849b] mt-1 font-bold">
+                        <span>
+                          {new Date(quote.createdAt).toLocaleDateString(undefined, {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {" · "}
+                          {t("quotes.itemsCount", { count: quote.items.length })}
+                        </span>
+                        <AutoRejectCountdownBadge
+                          createdAt={quote.createdAt}
+                          status={quote.status}
+                          kind="quote"
+                        />
+                      </div>
                     </div>
                   </div>
 

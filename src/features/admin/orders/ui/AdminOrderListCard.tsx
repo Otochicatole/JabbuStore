@@ -4,6 +4,7 @@ import { ChevronRight, Package, UserRound } from "lucide-react";
 import type { Order } from "@/features/admin/domain/types";
 import { useI18n } from "@/shared/i18n/I18nProvider";
 import { AdminBadge } from "@/features/admin/ui/AdminShell";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 
 interface AdminOrderListCardProps {
   order: Order;
@@ -112,6 +113,12 @@ export function AdminOrderListCard({ order, kind, onOpen }: AdminOrderListCardPr
             >
               {formattedCreatedAt}
             </time>
+            <AutoRejectCountdownBadge
+              createdAt={order.createdAt}
+              status={order.status}
+              kind={kind === "purchase" ? "order_buy" : "order_sell"}
+              className="mt-1"
+            />
           </div>
 
           <div className="min-w-0">

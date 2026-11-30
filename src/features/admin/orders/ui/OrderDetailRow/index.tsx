@@ -21,6 +21,7 @@ import { Order } from "@/features/admin/domain/types";
 import { BACKEND_URL } from "@/shared/lib/api";
 import { PaymentProofModal } from "@/shared/components/PaymentProofModal";
 import { AdminOrderTicketsModal } from "@/shared/components/AdminOrderTicketsModal";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 import { useI18n } from "@/shared/i18n/I18nProvider";
 import {
   AdminBadge,
@@ -187,6 +188,11 @@ export function OrderDetailRow({
               <AdminBadge tone={statusBadge.tone} dot>
                 {statusBadge.label}
               </AdminBadge>
+              <AutoRejectCountdownBadge
+                createdAt={order.createdAt}
+                status={order.status}
+                kind="order_buy"
+              />
               <button
                 type="button"
                 onClick={handleCopyOrderId}

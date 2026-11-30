@@ -11,6 +11,7 @@ import { getRaffleOrderContext, getStatusConfig, type Translate } from "./helper
 import { PurchaseDetailsPanels } from "./PurchaseDetailsPanels";
 import { PurchaseItemsList } from "./PurchaseItemsList";
 import { PurchaseTimeline } from "./PurchaseTimeline";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 import { Money } from "@/features/currency/ui/Money";
 import { useCurrency } from "@/features/currency/context/CurrencyContext";
 import { RetentionCountdown } from "@/shared/components/RetentionCountdown";
@@ -94,17 +95,24 @@ export function PurchaseOrderCard({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-sm text-[#84849b] mt-1 font-medium">
-              <Calendar className="w-3.5 h-3.5" />
-              <span>
-                {new Date(order.createdAt).toLocaleDateString(locale, {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+            <div className="flex flex-wrap items-center gap-2 text-sm text-[#84849b] mt-1 font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>
+                  {new Date(order.createdAt).toLocaleDateString(locale, {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
               </span>
+              <AutoRejectCountdownBadge
+                createdAt={order.createdAt}
+                status={order.status}
+                kind={isBuy ? "order_buy" : "order_sell"}
+              />
             </div>
           </div>
         </div>

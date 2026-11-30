@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 import {
   AdminAlert,
   AdminBadge,
@@ -407,6 +408,11 @@ export function RaffleOrderDetailPage({ raffleId, orderId }: RaffleOrderDetailPa
                   <AdminBadge tone={statusBadge.tone} dot>
                     {statusBadge.label}
                   </AdminBadge>
+                  <AutoRejectCountdownBadge
+                    createdAt={detail.order.createdAt}
+                    status={detail.order.status}
+                    kind="order_buy"
+                  />
                   <button
                     type="button"
                     onClick={() => handleCopyOrderId(detail.order.id)}

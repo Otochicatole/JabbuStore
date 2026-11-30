@@ -29,6 +29,7 @@ import { AdminSelect } from "@/shared/components/AdminSelect";
 import { AlertConfirmModal } from "@/shared/components/AlertConfirmModal";
 import { useCurrency } from "@/features/currency/context/CurrencyContext";
 import { RetentionCountdown } from "@/shared/components/RetentionCountdown";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 import {
   AdminBadge,
   AdminButton,
@@ -299,6 +300,11 @@ export function SellOrderDetailRow({
               <AdminBadge tone={statusBadge.tone} dot>
                 {statusBadge.label}
               </AdminBadge>
+              <AutoRejectCountdownBadge
+                createdAt={order.createdAt}
+                status={order.status}
+                kind="order_sell"
+              />
               <button
                 type="button"
                 onClick={handleCopyOrderId}

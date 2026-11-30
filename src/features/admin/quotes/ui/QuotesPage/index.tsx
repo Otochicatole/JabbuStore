@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { BACKEND_URL, fetchWithAuth } from "@/shared/lib/api";
 import { AlertConfirmModal } from "@/shared/components/AlertConfirmModal";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 import { useI18n } from "@/shared/i18n/I18nProvider";
 import {
   AdminAlert,
@@ -428,12 +429,19 @@ export function QuotesPage() {
                           {quote.items.length === 1 ? "" : "s"}
                         </span>
                       </p>
-                      <time
-                        dateTime={quote.createdAt}
-                        className="mt-0.5 block text-[11px] text-[#8e88a6] tabular-nums"
-                      >
-                        {quoteDateFormatter.format(new Date(quote.createdAt))}
-                      </time>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                        <time
+                          dateTime={quote.createdAt}
+                          className="text-[11px] text-[#8e88a6] tabular-nums"
+                        >
+                          {quoteDateFormatter.format(new Date(quote.createdAt))}
+                        </time>
+                        <AutoRejectCountdownBadge
+                          createdAt={quote.createdAt}
+                          status={quote.status}
+                          kind="quote"
+                        />
+                      </div>
                     </div>
                   </div>
 

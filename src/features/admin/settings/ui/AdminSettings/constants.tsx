@@ -1,4 +1,5 @@
 import {
+  Clock,
   Coins,
   CreditCard,
   Handshake,
@@ -35,6 +36,7 @@ export const TABS: {
 }[] = [
   { id: "precios", icon: TrendingUp },
   { id: "reventa", icon: Coins },
+  { id: "reglas", icon: Clock },
   { id: "webhook", icon: Webhook },
   { id: "pagos", icon: CreditCard },
   { id: "credenciales", icon: KeyRound },

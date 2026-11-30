@@ -17,6 +17,7 @@ export type Tab =
   | "precios"
   | "venta"
   | "reventa"
+  | "reglas"
   | "limites"
   | "pagos"
   | "credenciales"

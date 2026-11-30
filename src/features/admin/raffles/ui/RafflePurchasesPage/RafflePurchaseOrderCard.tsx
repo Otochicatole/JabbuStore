@@ -5,6 +5,7 @@ import { ChevronRight, Ticket, UserRound } from "lucide-react";
 import { useI18n } from "@/shared/i18n/I18nProvider";
 import type { PaymentQuoteSnapshot } from "@/features/admin/domain/types";
 import { AdminBadge } from "@/features/admin/ui/AdminShell";
+import { AutoRejectCountdownBadge } from "@/shared/components/AutoRejectCountdownBadge";
 
 interface RaffleOrderMetadata extends Record<string, unknown> {
   paymentQuote?: PaymentQuoteSnapshot | null;
@@ -108,6 +109,12 @@ export function RafflePurchaseOrderCard({
             <p className="mt-0.5 font-mono text-xs font-medium text-[#d4cfe6] tabular-nums">
               #{order.id.slice(0, 8)}
             </p>
+            <AutoRejectCountdownBadge
+              createdAt={order.createdAt}
+              status={order.status}
+              kind="order_buy"
+              className="mt-1"
+            />
           </div>
 
           <div>

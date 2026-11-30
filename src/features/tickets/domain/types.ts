@@ -1,6 +1,14 @@
 export type TicketActor = "USER" | "ADMIN";
 export type TicketStatus = "OPEN" | "CLOSED";
 
+export interface TicketAttachment {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
+}
+
 export interface TicketMessage {
   id: string;
   ticketId: string;
@@ -9,6 +17,7 @@ export interface TicketMessage {
   senderAdminId?: string | null;
   clientMessageId: string;
   body: string;
+  attachments?: TicketAttachment[];
   createdAt: string;
 }
 

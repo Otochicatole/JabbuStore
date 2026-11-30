@@ -170,6 +170,15 @@ export default function AdminLayout({
   }, []);
 
   useEffect(() => {
+    if (!isSidebarOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isSidebarOpen]);
+
+  useEffect(() => {
     const fetchUser = async () => {
       try {
         const response = await fetch(`${BACKEND_URL}/admins/me`, {
@@ -388,7 +397,7 @@ export default function AdminLayout({
             </div>
 
             {/* Navigation */}
-            <div className="flex-1 overflow-y-auto px-3 py-4 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 custom-scrollbar">
               <Suspense
                 fallback={
                   <div className="space-y-2 animate-pulse">
@@ -484,7 +493,7 @@ export default function AdminLayout({
           {/* Mobile Drawer Backdrop */}
           {isSidebarOpen && (
             <div
-              className="fixed inset-0 z-[55] bg-black/70 md:hidden"
+              className="fixed inset-0 z-[55] bg-black/70 touch-none overscroll-contain md:hidden"
               onClick={() => setIsSidebarOpen(false)}
             />
           )}

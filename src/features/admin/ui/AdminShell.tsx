@@ -363,7 +363,7 @@ export function AdminStatCard({
 }: {
   label: string;
   value: React.ReactNode;
-  description?: string;
+  description?: React.ReactNode;
   icon: LucideIcon;
   tone?: "accent" | "green" | "blue" | "yellow";
   loading?: boolean;
@@ -378,13 +378,13 @@ export function AdminStatCard({
   return (
     <div className="rounded-lg border border-white/[0.07] bg-[#141124] p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-medium text-[#9e98b6]">{label}</p>
           <div className="mt-2 min-h-8 text-2xl font-semibold tracking-tight text-white tabular-nums">
             {loading ? <Loader2 className="h-6 w-6 animate-spin text-white/40" /> : value}
           </div>
           {description && (
-            <p className="mt-1 text-xs text-[#7d7698]">{description}</p>
+            <div className="mt-1 text-xs text-[#7d7698]">{description}</div>
           )}
         </div>
         <div

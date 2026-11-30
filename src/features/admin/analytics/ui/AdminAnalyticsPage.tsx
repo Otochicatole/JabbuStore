@@ -8,11 +8,15 @@ import {
   ArrowRight,
   BarChart3,
   Calendar,
+  CreditCard,
   DollarSign,
+  Layers,
   Package,
+  PieChart,
   RefreshCw,
   ShoppingBag,
   TrendingUp,
+  Trophy,
   UserRound,
   X,
 } from "lucide-react";
@@ -84,7 +88,74 @@ interface SalesAnalyticsResponse {
   };
   series: AnalyticsSeriesPoint[];
   undeclaredOrders: UndeclaredOrderSummary[];
+  profitBreakdown?: ProfitSourceBreakdown[];
+  paymentMethodBreakdown?: PaymentMethodBreakdown[];
+  topProfitableItems?: TopProfitableItem[];
 }
+
+interface ProfitSourceBreakdown {
+  source: "resell_youpin" | "bot_stock" | "user_listings" | "raffles";
+  ordersCount: number;
+  itemsCount: number;
+  declaredItemsCount: number;
+  revenueUsd: number;
+  costUsd: number;
+  profitUsd: number;
+  marginPercent: number;
+  profitSharePercent: number;
+}
+
+interface PaymentMethodBreakdown {
+  method: string;
+  ordersCount: number;
+  revenueUsd: number;
+  revenueSharePercent: number;
+}
+
+interface TopProfitableItem {
+  name: string;
+  unitsSold: number;
+  declaredUnits: number;
+  revenueUsd: number;
+  costUsd: number;
+  profitUsd: number;
+  marginPercent: number;
+}
+
+const PROFIT_SOURCE_STYLES: Record<
+  ProfitSourceBreakdown["source"],
+  {
+    bar: string;
+    dot: string;
+    badge: string;
+    border: string;
+  }
+> = {
+  resell_youpin: {
+    bar: "bg-gradient-to-r from-[#d946ef] to-[#a855f7]",
+    dot: "bg-[#d946ef]",
+    badge: "bg-[#d946ef]/15 text-[#f0abfc] border-[#d946ef]/30",
+    border: "border-[#d946ef]/20",
+  },
+  bot_stock: {
+    bar: "bg-gradient-to-r from-[#38bdf8] to-[#0ea5e9]",
+    dot: "bg-[#38bdf8]",
+    badge: "bg-[#38bdf8]/15 text-[#7dd3fc] border-[#38bdf8]/30",
+    border: "border-[#38bdf8]/20",
+  },
+  user_listings: {
+    bar: "bg-gradient-to-r from-[#f59e0b] to-[#fbbf24]",
+    dot: "bg-[#f59e0b]",
+    badge: "bg-[#f59e0b]/15 text-[#fcd34d] border-[#f59e0b]/30",
+    border: "border-[#f59e0b]/20",
+  },
+  raffles: {
+    bar: "bg-gradient-to-r from-[#10b981] to-[#34d399]",
+    dot: "bg-[#10b981]",
+    badge: "bg-[#10b981]/15 text-[#6ee7b7] border-[#10b981]/30",
+    border: "border-[#10b981]/20",
+  },
+};
 
 function getTodayDateString() {
   const now = new Date();
@@ -324,70 +395,174 @@ export function AdminAnalyticsPage() {
         <>
           {/* KPI Summary Grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <AdminStatCard
-              label={t("admin.analytics.kpi.salesCount")}
-              value={summary.totalOrdersCount}
-              description={`${summary.skinOrdersCount} skins · ${summary.raffleOrdersCount} chances · ${t("admin.analytics.avgTicket")}: $${summary.averageOrderValueUsd.toFixed(2)}`}
-              icon={ShoppingBag}
-            />
+            {(() => {
+              const totalOrders = summary.totalOrdersCount || 0;
+              const skinOrdersPct = totalOrders > 0 ? (summary.skinOrdersCount / totalOrders) * 100 : 0;
+              const raffleOrdersPct = totalOrders > 0 ? (summary.raffleOrdersCount / totalOrders) * 100 : 0;
 
-            <AdminStatCard
-              label={t("admin.analytics.kpi.totalRevenue")}
-              value={`$${summary.totalRevenueUsd.toLocaleString()} USD`}
-              description={`Skins: $${summary.skinRevenueUsd.toLocaleString()} · Chances: $${summary.raffleRevenueUsd.toLocaleString()}`}
-              tone="accent"
-              icon={DollarSign}
-            />
+              const totalRev = summary.totalRevenueUsd || 0;
+              const skinRevPct = totalRev > 0 ? (summary.skinRevenueUsd / totalRev) * 100 : 0;
+              const raffleRevPct = totalRev > 0 ? (summary.raffleRevenueUsd / totalRev) * 100 : 0;
 
-            <AdminStatCard
-              label={t("admin.analytics.kpi.declaredCost")}
-              value={`$${summary.declaredCostUsd.toLocaleString()} USD`}
-              description={t("admin.analytics.itemsDeclaredRatio", {
-                declared: summary.declaredItemsCount,
-                total: summary.totalItemsSoldCount,
-              })}
-              tone="blue"
-              icon={Package}
-            />
+              const declaredPct =
+                summary.totalItemsSoldCount > 0
+                  ? (summary.declaredItemsCount / summary.totalItemsSoldCount) * 100
+                  : 0;
+              const undeclaredItemsPct =
+                summary.totalItemsSoldCount > 0
+                  ? (summary.undeclaredItemsCount / summary.totalItemsSoldCount) * 100
+                  : 0;
+              const undeclaredOrdersPct =
+                summary.skinOrdersCount > 0
+                  ? (summary.undeclaredOrdersCount / summary.skinOrdersCount) * 100
+                  : 0;
 
-            <AdminStatCard
-              label={t("admin.analytics.kpi.profitAndMargin")}
-              value={`${summary.totalProfitUsd >= 0 ? "+" : ""}$${summary.totalProfitUsd.toLocaleString()} USD`}
-              description={t("admin.analytics.declaredMarginHint", {
-                margin: summary.declaredMarginPercent.toFixed(1),
-                overall: summary.overallMarginPercent.toFixed(1),
-              })}
-              tone={summary.totalProfitUsd >= 0 ? "green" : "yellow"}
-              icon={TrendingUp}
-            />
+              const activeProfitSources = (data.profitBreakdown ?? []).filter(
+                (item) => item.ordersCount > 0 || item.profitSharePercent > 0,
+              );
 
-            <button
-              type="button"
-              onClick={() => setUndeclaredModalOpen(true)}
-              className="group rounded-lg border border-amber-500/25 bg-[#141124] p-4 text-left transition-colors hover:border-amber-400/55 hover:bg-[#19152d] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-[#9e98b6]">
-                    {t("admin.analytics.kpi.undeclared")}
-                  </p>
-                  <p className="mt-1.5 text-xl font-semibold tracking-tight text-amber-300 tabular-nums">
-                    {summary.undeclaredOrdersCount}
-                  </p>
-                </div>
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-amber-500/25 bg-amber-500/10 text-amber-300">
-                  <AlertTriangle className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-2 text-xs text-amber-200/80">
-                <span>
-                  {t("admin.analytics.undeclaredItemsHint", {
-                    items: summary.undeclaredItemsCount,
-                  })}
-                </span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-              </div>
-            </button>
+              return (
+                <>
+                  <AdminStatCard
+                    label={t("admin.analytics.kpi.salesCount")}
+                    value={summary.totalOrdersCount}
+                    description={
+                      <div className="space-y-1.5 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-[#c7c0dc]">
+                            Skins {summary.skinOrdersCount} ({skinOrdersPct.toFixed(1)}%)
+                          </span>
+                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-300">
+                            Chances {summary.raffleOrdersCount} ({raffleOrdersPct.toFixed(1)}%)
+                          </span>
+                        </div>
+                        <div>
+                          {t("admin.analytics.avgTicket")}: ${summary.averageOrderValueUsd.toFixed(2)}
+                        </div>
+                      </div>
+                    }
+                    icon={ShoppingBag}
+                  />
+
+                  <AdminStatCard
+                    label={t("admin.analytics.kpi.totalRevenue")}
+                    value={`$${summary.totalRevenueUsd.toLocaleString()} USD`}
+                    description={
+                      <div className="space-y-1.5 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-[#c7c0dc]">
+                            Skins {skinRevPct.toFixed(1)}%
+                          </span>
+                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[11px] text-emerald-300">
+                            Chances {raffleRevPct.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div>
+                          Skins: ${summary.skinRevenueUsd.toLocaleString()} · Chances: ${summary.raffleRevenueUsd.toLocaleString()}
+                        </div>
+                      </div>
+                    }
+                    tone="accent"
+                    icon={DollarSign}
+                  />
+
+                  <AdminStatCard
+                    label={t("admin.analytics.kpi.declaredCost")}
+                    value={`$${summary.declaredCostUsd.toLocaleString()} USD`}
+                    description={
+                      <div className="space-y-1.5 tabular-nums">
+                        <div className="flex items-center gap-2">
+                          <span>
+                            {t("admin.analytics.itemsDeclaredRatio", {
+                              declared: summary.declaredItemsCount,
+                              total: summary.totalItemsSoldCount,
+                            })}
+                          </span>
+                          <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-sky-300">
+                            {declaredPct.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div className="h-1 w-full overflow-hidden rounded-full bg-white/5">
+                          <div
+                            className="h-full rounded-full bg-sky-400"
+                            style={{ width: `${Math.min(Math.max(declaredPct, 0), 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    }
+                    tone="blue"
+                    icon={Package}
+                  />
+
+                  <AdminStatCard
+                    label={t("admin.analytics.kpi.profitAndMargin")}
+                    value={`${summary.totalProfitUsd >= 0 ? "+" : ""}$${summary.totalProfitUsd.toLocaleString()} USD`}
+                    description={
+                      <div className="space-y-1.5 tabular-nums">
+                        <div>
+                          {t("admin.analytics.declaredMarginHint", {
+                            margin: summary.declaredMarginPercent.toFixed(1),
+                            overall: summary.overallMarginPercent.toFixed(1),
+                          })}
+                        </div>
+                        {activeProfitSources.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {activeProfitSources.map((src) => {
+                              const style = PROFIT_SOURCE_STYLES[src.source];
+                              return (
+                                <span
+                                  key={src.source}
+                                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${style.badge}`}
+                                >
+                                  <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                                  {t(`admin.analytics.source.${src.source}`)}: {src.profitSharePercent.toFixed(1)}%
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    }
+                    tone={summary.totalProfitUsd >= 0 ? "green" : "yellow"}
+                    icon={TrendingUp}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setUndeclaredModalOpen(true)}
+                    className="group rounded-lg border border-amber-500/25 bg-[#141124] p-4 text-left transition-colors hover:border-amber-400/55 hover:bg-[#19152d] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-medium text-[#9e98b6]">
+                          {t("admin.analytics.kpi.undeclared")}
+                        </p>
+                        <div className="mt-1.5 flex items-baseline gap-2 tabular-nums">
+                          <p className="text-xl font-semibold tracking-tight text-amber-300">
+                            {summary.undeclaredOrdersCount}
+                          </p>
+                          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                            {undeclaredOrdersPct.toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-amber-500/25 bg-amber-500/10 text-amber-300">
+                        <AlertTriangle className="h-4 w-4" />
+                      </div>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-xs text-amber-200/80 tabular-nums">
+                      <span>
+                        {t("admin.analytics.undeclaredItemsHint", {
+                          items: summary.undeclaredItemsCount,
+                        })}{" "}
+                        ({undeclaredItemsPct.toFixed(1)}%)
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </button>
+                </>
+              );
+            })()}
           </div>
 
           {/* Chart Section */}
@@ -520,6 +695,271 @@ export function AdminAnalyticsPage() {
               </div>
             )}
           </AdminSection>
+
+          {/* Profit Composition by Source */}
+          <AdminSection className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#d946ef]/30 bg-[#d946ef]/10 text-[#f0abfc]">
+                  <PieChart className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">
+                    {t("admin.analytics.profitCompositionTitle")}
+                  </h2>
+                  <p className="text-xs text-[#9b94b4]">
+                    {t("admin.analytics.profitCompositionSubtitle")}
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-right">
+                <span className="text-[11px] font-medium text-emerald-300/80 block">
+                  {t("admin.analytics.kpi.profitAndMargin")}
+                </span>
+                <span className="text-sm font-bold text-emerald-300 tabular-nums">
+                  {data.summary.totalProfitUsd >= 0 ? "+" : ""}$
+                  {data.summary.totalProfitUsd.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}{" "}
+                  USD
+                </span>
+              </div>
+            </div>
+
+            {!data.profitBreakdown || data.profitBreakdown.length === 0 ? (
+              <p className="py-6 text-center text-sm text-[#8e88a6]">
+                {t("admin.analytics.noBreakdownData")}
+              </p>
+            ) : (
+              <>
+                {/* Proportional stacked bar */}
+                <div className="space-y-2">
+                  <div className="flex h-3.5 w-full overflow-hidden rounded-full border border-white/10 bg-[#120d1d] p-0.5 gap-0.5">
+                    {data.profitBreakdown
+                      .filter((entry) => entry.profitSharePercent > 0)
+                      .map((entry) => {
+                        const style = PROFIT_SOURCE_STYLES[entry.source];
+                        return (
+                          <div
+                            key={entry.source}
+                            className={`h-full rounded-full transition-all duration-300 ${style.bar}`}
+                            style={{ width: `${Math.max(entry.profitSharePercent, 2)}%` }}
+                            title={`${t(`admin.analytics.source.${entry.source}`)}: ${entry.profitSharePercent.toFixed(1)}%`}
+                          />
+                        );
+                      })}
+                  </div>
+                </div>
+
+                {/* Source cards */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {data.profitBreakdown.map((entry) => {
+                    const style = PROFIT_SOURCE_STYLES[entry.source];
+                    const isRaffle = entry.source === "raffles";
+                    return (
+                      <div
+                        key={entry.source}
+                        className={`flex flex-col justify-between rounded-xl border bg-[#120d1d]/80 p-4 space-y-3 ${style.border}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${style.dot}`} />
+                            <span className="truncate text-sm font-semibold text-white">
+                              {t(`admin.analytics.source.${entry.source}`)}
+                            </span>
+                          </div>
+                          <span
+                            className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${style.badge}`}
+                          >
+                            {entry.profitSharePercent.toFixed(1)}%
+                          </span>
+                        </div>
+
+                        <div>
+                          <div className="text-xl font-bold text-white tabular-nums">
+                            {entry.profitUsd >= 0 ? "+" : ""}$
+                            {entry.profitUsd.toLocaleString("en-US", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </div>
+                          <p className="text-[11px] text-[#8e88a6]">
+                            {entry.profitSharePercent.toFixed(1)}% {t("admin.analytics.profitShareLabel")}
+                          </p>
+                        </div>
+
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+                          <div
+                            className={`h-full rounded-full ${style.bar}`}
+                            style={{ width: `${Math.min(Math.max(entry.profitSharePercent, 0), 100)}%` }}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-x-2 gap-y-1 border-t border-white/5 pt-2.5 text-[11px] text-[#9b94b4] tabular-nums">
+                          <div>
+                            <span className="text-[#787196]">{t("admin.analytics.revenueLabel")}: </span>
+                            <span className="text-white/90 font-medium">
+                              ${entry.revenueUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[#787196]">{t("admin.analytics.costLabel")}: </span>
+                            <span className="text-white/90 font-medium">
+                              ${entry.costUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </span>
+                          </div>
+                          <div>
+                            {t("admin.analytics.sourceOrdersItems", {
+                              orders: entry.ordersCount,
+                              items: entry.itemsCount,
+                            })}
+                          </div>
+                          <div className="text-right font-medium text-emerald-300">
+                            {t("admin.analytics.sourceMargin", {
+                              margin: entry.marginPercent.toFixed(1),
+                            })}
+                          </div>
+                          {!isRaffle && entry.itemsCount > 0 && (
+                            <div className="col-span-2 text-[10px] text-[#787196]">
+                              {t("admin.analytics.sourceDeclaredOf", {
+                                declared: entry.declaredItemsCount,
+                                total: entry.itemsCount,
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </AdminSection>
+
+          {/* Payment Methods & Top Profitable Skins */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <AdminSection className="space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-300">
+                  <CreditCard className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">
+                    {t("admin.analytics.paymentMethodsTitle")}
+                  </h2>
+                  <p className="text-xs text-[#9b94b4]">
+                    {t("admin.analytics.paymentMethodsSubtitle")}
+                  </p>
+                </div>
+              </div>
+
+              {!data.paymentMethodBreakdown || data.paymentMethodBreakdown.length === 0 ? (
+                <p className="py-6 text-center text-sm text-[#8e88a6]">
+                  {t("admin.analytics.noBreakdownData")}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {data.paymentMethodBreakdown.map((pm) => (
+                    <div
+                      key={pm.method}
+                      className="rounded-xl border border-white/10 bg-[#120d1d]/70 p-3.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Layers className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                          <span className="truncate text-sm font-semibold text-white">
+                            {pm.method}
+                          </span>
+                          <span className="rounded bg-white/5 px-1.5 py-0.5 text-[11px] text-[#9b94b4] tabular-nums">
+                            {pm.ordersCount}
+                          </span>
+                        </div>
+                        <div className="text-right tabular-nums">
+                          <span className="text-sm font-bold text-white">
+                            ${pm.revenueUsd.toLocaleString("en-US", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                          <span className="ml-2 text-xs font-semibold text-sky-300">
+                            {pm.revenueSharePercent.toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/5">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400"
+                          style={{ width: `${Math.min(Math.max(pm.revenueSharePercent, 2), 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </AdminSection>
+
+            <AdminSection className="space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-300">
+                  <Trophy className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">
+                    {t("admin.analytics.topItemsTitle")}
+                  </h2>
+                  <p className="text-xs text-[#9b94b4]">
+                    {t("admin.analytics.topItemsSubtitle")}
+                  </p>
+                </div>
+              </div>
+
+              {!data.topProfitableItems || data.topProfitableItems.length === 0 ? (
+                <p className="py-6 text-center text-sm text-[#8e88a6]">
+                  {t("admin.analytics.noBreakdownData")}
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {data.topProfitableItems.map((item, idx) => (
+                    <div
+                      key={item.name}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#120d1d]/70 px-3.5 py-2.5"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/5 text-xs font-bold text-[#b8b0d0] tabular-nums">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-white">
+                            {item.name}
+                          </div>
+                          <div className="text-[11px] text-[#8e88a6] tabular-nums">
+                            {t("admin.analytics.topItemsUnits", {
+                              units: item.unitsSold,
+                              declared: item.declaredUnits,
+                            })}{" "}
+                            · {t("admin.analytics.revenueLabel")}: ${item.revenueUsd.toFixed(2)} · {t("admin.analytics.costLabel")}: ${item.costUsd.toFixed(2)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <div className="text-sm font-bold text-emerald-300">
+                          {item.profitUsd >= 0 ? "+" : ""}$
+                          {item.profitUsd.toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </div>
+                        <div className="text-[11px] font-medium text-emerald-400/80">
+                          {item.marginPercent.toFixed(1)}%
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </AdminSection>
+          </div>
         </>
       )}
 

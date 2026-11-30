@@ -101,7 +101,7 @@ export default function Home() {
       {/* SECTION 1: HERO — Full-bleed looping background video + CanvasUI Glitch headline */}
       <section className="relative w-full bg-[#050505] px-5 sm:px-8 lg:px-12 py-16 sm:py-28 lg:py-34 overflow-hidden">
         <video
-          src="/hero-video.mov"
+          src="/hero-video.mp4"
           autoPlay
           loop
           muted

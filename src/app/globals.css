@@ -357,6 +357,61 @@ body {
     .reviews-marquee-track {
         animation: none;
     }
+    .ps3-wave-slow,
+    .ps3-wave-fast,
+    .ps3-sparkle {
+        animation: none;
+    }
+}
+
+@keyframes ps3-wave-drift {
+    0% {
+        transform: translate3d(-12%, 0, 0) scaleY(1);
+    }
+    50% {
+        transform: translate3d(0%, -4%, 0) scaleY(1.08);
+    }
+    100% {
+        transform: translate3d(-12%, 0, 0) scaleY(1);
+    }
+}
+
+@keyframes ps3-wave-drift-reverse {
+    0% {
+        transform: translate3d(0%, 2%, 0) scaleY(1.05);
+    }
+    50% {
+        transform: translate3d(-10%, -3%, 0) scaleY(0.95);
+    }
+    100% {
+        transform: translate3d(0%, 2%, 0) scaleY(1.05);
+    }
+}
+
+@keyframes ps3-sparkle-float {
+    0%, 100% {
+        opacity: 0.15;
+        transform: translate3d(0, 0, 0) scale(0.9);
+    }
+    50% {
+        opacity: 0.75;
+        transform: translate3d(6px, -12px, 0) scale(1.2);
+    }
+}
+
+.ps3-wave-slow {
+    animation: ps3-wave-drift 11s ease-in-out infinite;
+    will-change: transform;
+}
+
+.ps3-wave-fast {
+    animation: ps3-wave-drift-reverse 8s ease-in-out infinite;
+    will-change: transform;
+}
+
+.ps3-sparkle {
+    animation: ps3-sparkle-float 5.5s ease-in-out infinite;
+    will-change: transform, opacity;
 }
 
 @keyframes reviews-marquee {

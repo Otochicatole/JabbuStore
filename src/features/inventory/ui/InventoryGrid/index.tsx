@@ -98,16 +98,84 @@ export const InventoryGrid = ({ variant = "sell" }: InventoryGridProps) => {
     if (isLoginRequired) {
       return (
         <div className="flex flex-col items-center justify-center p-16 text-center bg-card rounded-2xl border border-accent/20 shadow-[0_0_50px_rgba(217,70,239,0.05)] relative overflow-hidden group">
-          {/* Glow Effects */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-accent/10 blur-[60px] rounded-full transition-opacity duration-500 group-hover:bg-accent/15" />
+          {/* PS3 XMB-style Flowing Light Waves */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
 
-          <Image
-            src="/steam.webp"
-            alt="Steam"
-            width={112}
-            height={112}
-            className="w-24 h-24 sm:w-28 sm:h-28 object-contain mb-6 relative z-10"
-          />
+            <svg
+              viewBox="0 0 1200 320"
+              preserveAspectRatio="none"
+              className="ps3-wave-slow absolute inset-x-0 bottom-0 h-full w-[125%] -left-[12%] opacity-65"
+            >
+              <defs>
+                <linearGradient id="ps3-ribbon-a" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#d946ef" stopOpacity="0" />
+                  <stop offset="35%" stopColor="#d946ef" stopOpacity="0.28" />
+                  <stop offset="65%" stopColor="#f0abfc" stopOpacity="0.4" />
+                  <stop offset="100%" stopColor="#a855f7" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="ps3-ribbon-b" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#a855f7" stopOpacity="0" />
+                  <stop offset="50%" stopColor="#e879f9" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#d946ef" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0,190 C220,110 420,260 660,175 C900,90 1050,230 1200,150 L1200,320 L0,320 Z"
+                fill="url(#ps3-ribbon-a)"
+              />
+              <path
+                d="M0,210 C260,270 460,120 720,200 C950,270 1080,140 1200,185"
+                fill="none"
+                stroke="url(#ps3-ribbon-a)"
+                strokeWidth="2.5"
+              />
+              <path
+                d="M0,155 C280,225 500,95 760,170 C980,235 1090,125 1200,165"
+                fill="none"
+                stroke="url(#ps3-ribbon-b)"
+                strokeWidth="1.5"
+              />
+            </svg>
+
+            <svg
+              viewBox="0 0 1200 320"
+              preserveAspectRatio="none"
+              className="ps3-wave-fast absolute inset-x-0 bottom-0 h-full w-[125%] -left-[10%] opacity-50"
+            >
+              <defs>
+                <linearGradient id="ps3-ribbon-c" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#c084fc" stopOpacity="0" />
+                  <stop offset="45%" stopColor="#f0abfc" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="#d946ef" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0,220 C240,145 480,275 740,185 C940,115 1080,225 1200,170"
+                fill="none"
+                stroke="url(#ps3-ribbon-c)"
+                strokeWidth="2"
+              />
+            </svg>
+
+            <span className="ps3-sparkle absolute left-[18%] top-[28%] h-1.5 w-1.5 rounded-full bg-[#f0abfc] blur-[1px]" />
+            <span className="ps3-sparkle absolute left-[76%] top-[24%] h-1 w-1 rounded-full bg-accent blur-[0.5px] [animation-delay:1.4s]" />
+            <span className="ps3-sparkle absolute left-[62%] bottom-[26%] h-1.5 w-1.5 rounded-full bg-[#e879f9] blur-[1px] [animation-delay:2.6s]" />
+            <span className="ps3-sparkle absolute left-[30%] bottom-[22%] h-1 w-1 rounded-full bg-white/70 blur-[0.5px] [animation-delay:3.3s]" />
+          </div>
+
+          <div className="relative z-10 mb-6 flex items-center justify-center">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/15 blur-[48px] transition-all duration-500 group-hover:scale-125 group-hover:bg-accent/30"
+            />
+            <Image
+              src="/steam.webp"
+              alt="Steam"
+              width={112}
+              height={112}
+              className="relative z-10 w-24 h-24 sm:w-28 sm:h-28 object-contain"
+            />
+          </div>
 
           <div className="relative z-10 max-w-sm flex flex-col items-center">
             <p className="text-lg font-black text-white uppercase tracking-wider mb-2">

@@ -99,7 +99,7 @@ export default function Home() {
   return (
     <main className="w-full min-h-dvh bg-[#090612] text-white pt-16 overflow-x-clip">
       {/* SECTION 1: HERO — Full-bleed looping background video + CanvasUI Glitch headline */}
-      <section className="relative w-full bg-[#050505] px-5 sm:px-8 lg:px-12 py-16 sm:py-28 lg:py-34 overflow-hidden">
+      <section className="relative flex min-h-[calc(100dvh-4rem)] w-full items-center justify-center bg-[#050505] px-4 sm:block sm:min-h-0 sm:px-8 lg:px-12 py-12 sm:py-24 lg:py-32 overflow-hidden">
         <video
           src="/hero-video.mp4"
           autoPlay

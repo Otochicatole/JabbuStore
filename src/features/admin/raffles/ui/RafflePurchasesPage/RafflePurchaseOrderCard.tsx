@@ -72,8 +72,8 @@ export function RafflePurchaseOrderCard({
       href={detailHref}
       className="group block rounded-lg border border-white/[0.07] bg-[#141124] p-4 transition-colors hover:border-accent/40 hover:bg-[#19152d]"
     >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-3 lg:w-72">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(220px,1.35fr)_minmax(100px,0.7fr)_minmax(145px,1.1fr)_minmax(85px,0.6fr)_minmax(150px,1fr)_96px] lg:items-center lg:gap-4">
+        <div className="flex min-w-0 items-center gap-3">
           {order.user?.avatar ? (
             <img
               src={order.user.avatar}
@@ -100,7 +100,7 @@ export function RafflePurchaseOrderCard({
           </div>
         </div>
 
-        <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:items-center lg:gap-5">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:contents">
           <div>
             <p className="text-[11px] font-medium text-[#8e88a6]">
               {t("admin.rafflePurchases.columnOrder")}
@@ -144,7 +144,7 @@ export function RafflePurchaseOrderCard({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] pt-2.5 text-xs text-[#8e88a6] lg:border-t-0 lg:pt-0">
+        <div className="flex items-center justify-between gap-3 border-t border-white/[0.06] pt-2.5 text-xs text-[#8e88a6] lg:justify-end lg:border-t-0 lg:pt-0">
           <span className="lg:hidden">{new Date(order.createdAt).toLocaleDateString()}</span>
           <span className="inline-flex items-center gap-1 font-medium text-[#9e98b6] group-hover:text-white transition-colors">
             <span>{t("admin.rafflePurchases.orderView")}</span>

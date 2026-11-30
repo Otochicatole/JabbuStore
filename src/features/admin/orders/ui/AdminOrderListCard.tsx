@@ -65,9 +65,9 @@ export function AdminOrderListCard({ order, kind, onOpen }: AdminOrderListCardPr
       onClick={() => onOpen(order.id)}
       className="group w-full cursor-pointer rounded-lg border border-white/[0.07] bg-[#141124] p-4 text-left transition-colors hover:border-accent/40 hover:bg-[#19152d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
     >
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(210px,1.3fr)_minmax(96px,0.7fr)_minmax(150px,1.15fr)_minmax(148px,1fr)_minmax(76px,0.55fr)_200px] lg:items-center lg:gap-4">
         {/* User & Identity */}
-        <div className="flex min-w-0 items-center gap-3 lg:w-72">
+        <div className="flex min-w-0 items-center gap-3">
           {order.user?.avatar ? (
             <img
               src={order.user.avatar}
@@ -92,7 +92,7 @@ export function AdminOrderListCard({ order, kind, onOpen }: AdminOrderListCardPr
         </div>
 
         {/* Key Figures */}
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4 lg:items-center lg:gap-5">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:contents">
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-[#8e88a6]">{t("admin.common.order")}</p>
             <p className="mt-0.5 truncate font-mono text-xs font-medium text-[#d4cfe6] tabular-nums">

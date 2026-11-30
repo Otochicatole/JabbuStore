@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
-import { ExternalLink, Loader2, Quote, Send } from "lucide-react";
+import { ExternalLink, Loader2, Quote, Send, X } from "lucide-react";
 import { BACKEND_URL, fetchWithAuth } from "@/shared/lib/api";
 import { SteamLoginButton } from "@/shared/components/SteamLoginButton";
 import { useI18n } from "@/shared/i18n/I18nProvider";
@@ -66,6 +67,18 @@ export function HomeReviewsSection() {
   const [submitting, setSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [selectedReview, setSelectedReview] = useState<PublicReview | null>(null);
+
+  useEffect(() => {
+    if (!selectedReview) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedReview(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedReview]);
 
   const dateFormatter = useMemo(() => {
     const localeCode = locale === "br" ? "pt-BR" : locale === "es" ? "es-AR" : "en-US";
@@ -206,13 +219,22 @@ export function HomeReviewsSection() {
                   <article
                     key={`${review.id}-${index}`}
                     aria-hidden={isDuplicate}
-                    className="w-[82vw] sm:w-[350px] lg:w-[385px] shrink-0 rounded-[4px] border border-white/10 bg-[#191527] p-5 sm:p-6 flex flex-col justify-between gap-4 text-left transition-colors duration-150 hover:border-[#d946ef]/50 hover:bg-[#1e192f]"
+                    role={isDuplicate ? undefined : "button"}
+                    tabIndex={isDuplicate ? -1 : 0}
+                    onClick={() => setSelectedReview(review)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedReview(review);
+                      }
+                    }}
+                    className="w-[82vw] sm:w-[350px] lg:w-[385px] max-h-[196px] min-h-[196px] shrink-0 overflow-hidden rounded-[4px] border border-white/10 bg-[#191527] p-4 sm:p-5 flex flex-col justify-between gap-2.5 text-left transition-colors duration-150 hover:border-[#d946ef]/50 hover:bg-[#1e192f] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d946ef]"
                   >
-                    <div className="flex flex-col gap-3.5">
+                    <div className="flex min-h-0 flex-col gap-2.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <div
-                            className={`relative h-10 w-10 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold text-white shrink-0 ${avatarColorFor(review.id)}`}
+                            className={`relative h-9 w-9 rounded-full overflow-hidden flex items-center justify-center text-xs font-bold text-white shrink-0 ${avatarColorFor(review.id)}`}
                           >
                             {review.user.avatar ? (
                               <Image src={review.user.avatar} alt={name} fill className="object-cover" />
@@ -221,10 +243,10 @@ export function HomeReviewsSection() {
                             )}
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <div className="truncate text-[15px] font-bold text-white leading-snug">
+                            <div className="truncate text-[14px] font-bold text-white leading-snug">
                               {name}
                             </div>
-                            <div className="text-[12px] font-medium text-[#c3bdd9]">
+                            <div className="text-[11px] font-medium text-[#c3bdd9]">
                               {t("home.reviews.recommends")}{" "}
                               <span className="font-semibold text-[#d946ef]">JabbuStore</span>
                             </div>
@@ -237,6 +259,7 @@ export function HomeReviewsSection() {
                             target="_blank"
                             rel="noopener noreferrer"
                             tabIndex={isDuplicate ? -1 : undefined}
+                            onClick={(e) => e.stopPropagation()}
                             className="shrink-0 p-1.5 text-[#b7b1ce] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#d946ef] rounded-[4px]"
                             aria-label={t("home.reviews.openProfile")}
                           >
@@ -247,14 +270,14 @@ export function HomeReviewsSection() {
                         )}
                       </div>
 
-                      <p className="text-[15px] text-white/95 leading-[1.6] break-words line-clamp-4">
+                      <p className="text-[14px] text-white/95 leading-[1.45] break-words line-clamp-3">
                         {review.body}
                       </p>
                     </div>
 
                     <time
                       dateTime={review.createdAt}
-                      className="text-[12px] font-medium text-[#9891b3]"
+                      className="shrink-0 text-[11px] font-medium text-[#9891b3]"
                     >
                       {dateFormatter.format(new Date(review.createdAt))}
                     </time>
@@ -350,6 +373,92 @@ export function HomeReviewsSection() {
           ) : null}
         </div>
       </div>
+
+      {selectedReview &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="review-modal-author"
+            onClick={() => setSelectedReview(null)}
+            className="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-lg rounded-[6px] border border-white/15 bg-[#191527] p-6 text-left shadow-[0_24px_64px_rgba(0,0,0,0.65)]"
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`relative h-11 w-11 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold text-white shrink-0 ${avatarColorFor(selectedReview.id)}`}
+                  >
+                    {selectedReview.user.avatar ? (
+                      <Image
+                        src={selectedReview.user.avatar}
+                        alt={selectedReview.user.name || "Steam User"}
+                        fill
+                        className="object-cover"
+                      />
+                    ) : (
+                      initialsFor(selectedReview.user.name || "Steam User")
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h3
+                      id="review-modal-author"
+                      className="truncate text-base font-bold text-white leading-snug"
+                    >
+                      {selectedReview.user.name || "Steam User"}
+                    </h3>
+                    <p className="text-xs font-medium text-[#c3bdd9]">
+                      {t("home.reviews.recommends")}{" "}
+                      <span className="font-semibold text-[#d946ef]">JabbuStore</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {selectedReview.user.profileUrl && (
+                    <a
+                      href={selectedReview.user.profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-white/10 bg-[#120d1e] text-[#b7b1ce] hover:text-white transition-colors"
+                      aria-label={t("home.reviews.openProfile")}
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedReview(null)}
+                    aria-label={t("common.close")}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-white/10 bg-[#120d1e] text-[#b7b1ce] hover:text-white transition-colors cursor-pointer"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-4 max-h-[60vh] overflow-y-auto custom-scrollbar pr-1">
+                <p className="text-[15px] text-white/95 leading-[1.65] whitespace-pre-wrap break-words">
+                  {selectedReview.body}
+                </p>
+              </div>
+
+              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3">
+                <time
+                  dateTime={selectedReview.createdAt}
+                  className="text-xs font-medium text-[#9891b3]"
+                >
+                  {dateFormatter.format(new Date(selectedReview.createdAt))}
+                </time>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

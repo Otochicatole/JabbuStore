@@ -98,9 +98,23 @@ export default function Home() {
 
   return (
     <main className="w-full min-h-dvh bg-[#090612] text-white pt-16 overflow-x-clip">
-      {/* SECTION 1: HERO — Cyber pattern backdrop + CanvasUI Glitch headline */}
+      {/* SECTION 1: HERO — Full-bleed looping background video + CanvasUI Glitch headline */}
       <section className="relative w-full bg-[#050505] px-5 sm:px-8 lg:px-12 py-16 sm:py-28 lg:py-34 overflow-hidden">
-        <div aria-hidden="true" className="cyber-pattern pointer-events-none absolute inset-0" />
+        <video
+          src="/hero-video.mov"
+          autoPlay
+          loop
+          muted
+          playsInline
+          controls={false}
+          disablePictureInPicture
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[#050505]/55"
+        />
 
         <div className="relative z-20 mx-auto max-w-[1440px]">
           <HeroGlitchBlock

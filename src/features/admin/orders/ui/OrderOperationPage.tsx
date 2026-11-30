@@ -57,6 +57,11 @@ export function OrderOperationPage({ kind }: OrderOperationPageProps) {
   const searchParams = useSearchParams();
   const localizePath = useLocalizedPath();
   const orderId = searchParams.get("id");
+  const tabParam = searchParams.get("tab");
+  const initialTab =
+    tabParam === "overview" || tabParam === "items" || tabParam === "payment" || tabParam === "buyer"
+      ? tabParam
+      : "overview";
   const updatingStatusRef = useRef<Set<string>>(new Set());
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -235,6 +240,19 @@ export function OrderOperationPage({ kind }: OrderOperationPageProps) {
     }
   };
 
+  const handleItemCostUpdated = (itemId: string, costPrice: number | null) => {
+    setOrder((prev) =>
+      prev
+        ? {
+            ...prev,
+            items: prev.items.map((item) =>
+              item.id === itemId ? { ...item, costPrice } : item,
+            ),
+          }
+        : prev,
+    );
+  };
+
   return (
     <div className="space-y-6">
       <AdminHeader
@@ -261,7 +279,13 @@ export function OrderOperationPage({ kind }: OrderOperationPageProps) {
       ) : !order ? (
         <AdminEmptyState title="Order not found" description="The requested operation does not exist or belongs to another type." />
       ) : kind === "purchase" ? (
-        <OrderDetailRow order={order} onUpdateStatus={updateOrderStatus} resolvedItemsMap={resolvedItemsMap} />
+        <OrderDetailRow
+          order={order}
+          initialTab={initialTab}
+          onUpdateStatus={updateOrderStatus}
+          onItemCostUpdated={handleItemCostUpdated}
+          resolvedItemsMap={resolvedItemsMap}
+        />
       ) : (
         <SellOrderDetailRow order={order} onUpdateStatus={updateOrderStatus} resolvedItemsMap={resolvedItemsMap} bots={bots} />
       )}

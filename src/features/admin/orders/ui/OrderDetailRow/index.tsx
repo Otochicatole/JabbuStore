@@ -36,7 +36,9 @@ type PurchaseDetailTab = "overview" | "items" | "payment" | "buyer";
 
 interface OrderDetailRowProps {
   order: Order;
+  initialTab?: PurchaseDetailTab;
   onUpdateStatus: (orderId: string, newStatus: string, botId?: string | null) => Promise<void>;
+  onItemCostUpdated?: (itemId: string, costPrice: number | null) => void;
   resolvedItemsMap: Record<
     string,
     {
@@ -50,11 +52,13 @@ interface OrderDetailRowProps {
 
 export function OrderDetailRow({
   order,
+  initialTab = "overview",
   onUpdateStatus,
+  onItemCostUpdated,
   resolvedItemsMap,
 }: OrderDetailRowProps) {
   const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState<PurchaseDetailTab>("overview");
+  const [activeTab, setActiveTab] = useState<PurchaseDetailTab>(initialTab);
   const [copiedOrderId, setCopiedOrderId] = useState(false);
   const [copiedTradeUrl, setCopiedTradeUrl] = useState(false);
   const [copiedAssetId, setCopiedAssetId] = useState<string | null>(null);
@@ -614,10 +618,12 @@ export function OrderDetailRow({
               {order.items.map((item) => (
                 <OrderDetailItem
                   key={item.id}
+                  orderId={order.id}
                   item={item}
                   resolvedDetails={resolvedItemsMap[item.assetId] || {}}
                   copiedAssetId={copiedAssetId}
                   onCopyAssetId={handleCopyAssetId}
+                  onCostUpdated={onItemCostUpdated}
                 />
               ))}
             </div>

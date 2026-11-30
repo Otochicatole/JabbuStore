@@ -23,6 +23,7 @@ export interface OrderItem {
   assetId: string;
   name: string;
   price: number;
+  costPrice?: number | null;
   iconUrl: string | null;
   rarity?: string | null;
   exterior?: string | null;

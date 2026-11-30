@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense, useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   Bot,
   Settings,
   LogOut,
@@ -249,6 +250,12 @@ export default function AdminLayout({
             name: t("admin.reviews.nav"),
             href: "/admin/panel/reviews",
             icon: Star,
+            group: opsLabel,
+          },
+          {
+            name: t("admin.analytics.nav"),
+            href: "/admin/panel/analytics",
+            icon: BarChart3,
             group: opsLabel,
           },
         ],

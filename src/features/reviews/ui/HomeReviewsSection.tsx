@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import Image from "next/image";
-import { ExternalLink, Loader2, Send } from "lucide-react";
+import { ExternalLink, Loader2, Quote, Send } from "lucide-react";
 import { BACKEND_URL, fetchWithAuth } from "@/shared/lib/api";
 import { SteamLoginButton } from "@/shared/components/SteamLoginButton";
 import { useI18n } from "@/shared/i18n/I18nProvider";
@@ -160,177 +160,190 @@ export function HomeReviewsSection() {
 
   const canSubmit = Boolean(profile && (myReviewState?.canSubmit ?? true));
   const hasReview = Boolean(profile && myReviewState?.hasReview);
+  const marqueeDuration = `${Math.max(24, reviews.length * 4.5)}s`;
+  const marqueeItems = useMemo(
+    () => (reviews.length > 1 ? [...reviews, ...reviews] : reviews),
+    [reviews],
+  );
 
   return (
     <section
       id="community-reviews"
-      className="w-full bg-[#191527] px-5 sm:px-8 lg:px-12 py-24 sm:py-32"
+      aria-label={t("home.recommendations.title")}
+      className="w-full bg-[#090612] border-y border-white/10 px-5 sm:px-8 lg:px-12 py-8 sm:py-10"
     >
-      <div className="mx-auto max-w-[1440px] home-scroll-settle">
-        <div className="grid gap-12 lg:grid-cols-12 lg:gap-14 items-start">
-          {/* Left column: Community heading + Steam review composer/login */}
-          <div className="lg:col-span-5 flex flex-col gap-8">
-            <div>
-              <h2 className="font-[family-name:var(--font-unbounded)] text-[clamp(1.75rem,3.4vw,2.9rem)] font-extrabold leading-[1.06] tracking-[-0.025em] text-white text-balance">
-                {t("home.recommendations.title")}
-              </h2>
-              <p className="mt-4 text-base sm:text-[17px] leading-[1.6] text-[#c3bdd9] max-w-[44ch]">
-                {t("home.recommendations.desc")}
-              </p>
-            </div>
-
-            <div className="rounded-[4px] bg-[#120d1e] p-6 sm:p-7">
-              {checkingSession ? (
-                <div className="flex min-h-20 items-center justify-center text-[#b7b1ce]">
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                </div>
-              ) : !profile ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                  <div>
-                    <h3 className="text-base font-bold text-white">
-                      {t("home.reviews.login.title")}
-                    </h3>
-                    <p className="mt-1.5 text-[14px] leading-relaxed text-[#c3bdd9]">
-                      {t("home.reviews.login.desc")}
-                    </p>
-                  </div>
-                  <div className="shrink-0">
-                    <SteamLoginButton />
-                  </div>
-                </div>
-              ) : hasReview ? (
-                <div className="rounded-[4px] bg-emerald-950/70 px-4 py-4 text-[14px] font-semibold text-emerald-300">
-                  {submitMessage || t("home.reviews.form.received")}
-                </div>
-              ) : canSubmit ? (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#211c33]">
-                      {profile.avatar ? (
-                        <Image
-                          src={profile.avatar}
-                          alt={profile.name || "Steam User"}
-                          fill
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-sm font-bold text-white">
-                          {initialsFor(profile.name || "SU")}
-                        </div>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-bold text-white">
-                        {profile.name || "Steam User"}
-                      </p>
-                      <p className="text-[13px] font-medium text-[#b7b1ce]">
-                        {t("home.reviews.form.label")}
-                      </p>
-                    </div>
-                  </div>
-                  <textarea
-                    value={body}
-                    maxLength={500}
-                    onChange={(event) => setBody(event.target.value)}
-                    placeholder={t("home.reviews.form.placeholder")}
-                    className="min-h-28 w-full resize-none rounded-[4px] bg-[#191527] px-4 py-3 text-base leading-relaxed text-white outline-none placeholder:text-[#9891b3] focus-visible:outline-2 focus-visible:outline-[#d946ef]"
-                  />
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-[13px] font-medium tabular-nums text-[#b7b1ce]">
-                      {body.trim().length}/500
-                    </span>
-                    <button
-                      type="submit"
-                      disabled={submitting}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-[4px] bg-[#d946ef] px-5 text-[14px] font-bold uppercase tracking-[0.06em] text-[#090612] transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d946ef]"
-                    >
-                      {submitting ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Send className="h-4 w-4" />
-                      )}
-                      {t("home.reviews.form.submit")}
-                    </button>
-                  </div>
-                  {submitError && (
-                    <p className="rounded-[4px] bg-rose-950/70 px-4 py-3 text-[14px] font-semibold text-rose-200">
-                      {submitError}
-                    </p>
-                  )}
-                </form>
-              ) : null}
-            </div>
+      <div className="mx-auto max-w-[1440px]">
+        {/* Continuous Looping Carousel */}
+        {loadingReviews ? (
+          <div className="flex min-h-48 items-center justify-center rounded-[4px] border border-white/10 bg-[#120d1e] text-[#c3bdd9]">
+            <Loader2 className="h-6 w-6 animate-spin" />
           </div>
-
-          {/* Right column: Published community reviews */}
-          <div className="lg:col-span-7 rounded-[4px] bg-[#211c33] p-5 sm:p-7">
-            <div className="max-h-[480px] overflow-y-auto pr-1 flex flex-col gap-4 custom-scrollbar">
-              {loadingReviews ? (
-                <div className="flex min-h-44 items-center justify-center text-[#c3bdd9]">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                </div>
-              ) : reviews.length === 0 ? (
-                <div className="py-16 text-center">
-                  <p className="text-[14px] font-bold uppercase text-[#c3bdd9]">
-                    {t("home.reviews.empty")}
-                  </p>
-                </div>
-              ) : (
-                reviews.map((review) => {
-                  const name = review.user.name || "Steam User";
-                  const initials = initialsFor(name);
-                  return (
-                    <article
-                      key={review.id}
-                      className="rounded-[4px] bg-[#191527] p-5 sm:p-6 flex flex-col gap-3 text-left transition-colors duration-150 hover:bg-[#141021]"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`relative h-10 w-10 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold text-white shrink-0 ${avatarColorFor(review.id)}`}
-                        >
-                          {review.user.avatar ? (
-                            <Image src={review.user.avatar} alt={name} fill className="object-cover" />
-                          ) : (
-                            initials
-                          )}
-                        </div>
-                        <div className="flex flex-col min-w-0">
-                          <div className="text-[15px] font-bold text-white leading-snug">
-                            {name}{" "}
-                            <span className="font-normal text-[#c3bdd9]">
-                              {t("home.reviews.recommends")}
-                            </span>{" "}
-                            <span className="text-[#d946ef]">JabbuStore</span>
-                          </div>
-                          <time
-                            dateTime={review.createdAt}
-                            className="text-[13px] font-medium text-[#b7b1ce] mt-0.5"
+        ) : reviews.length === 0 ? (
+          <div className="rounded-[4px] border border-white/10 bg-[#120d1e] py-14 text-center">
+            <p className="text-[14px] font-bold uppercase text-[#c3bdd9]">
+              {t("home.reviews.empty")}
+            </p>
+          </div>
+        ) : (
+          <div
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={t("home.recommendations.title")}
+            className="reviews-marquee-container relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]"
+          >
+            <div
+              className={reviews.length > 1 ? "reviews-marquee-track gap-4 pr-4" : "flex gap-4"}
+              style={{ "--reviews-marquee-duration": marqueeDuration } as CSSProperties}
+            >
+              {marqueeItems.map((review, index) => {
+                const isDuplicate = index >= reviews.length;
+                const name = review.user.name || "Steam User";
+                const initials = initialsFor(name);
+                return (
+                  <article
+                    key={`${review.id}-${index}`}
+                    aria-hidden={isDuplicate}
+                    className="w-[82vw] sm:w-[350px] lg:w-[385px] shrink-0 rounded-[4px] border border-white/10 bg-[#191527] p-5 sm:p-6 flex flex-col justify-between gap-4 text-left transition-colors duration-150 hover:border-[#d946ef]/50 hover:bg-[#1e192f]"
+                  >
+                    <div className="flex flex-col gap-3.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`relative h-10 w-10 rounded-full overflow-hidden flex items-center justify-center text-sm font-bold text-white shrink-0 ${avatarColorFor(review.id)}`}
                           >
-                            {dateFormatter.format(new Date(review.createdAt))}
-                          </time>
+                            {review.user.avatar ? (
+                              <Image src={review.user.avatar} alt={name} fill className="object-cover" />
+                            ) : (
+                              initials
+                            )}
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <div className="truncate text-[15px] font-bold text-white leading-snug">
+                              {name}
+                            </div>
+                            <div className="text-[12px] font-medium text-[#c3bdd9]">
+                              {t("home.reviews.recommends")}{" "}
+                              <span className="font-semibold text-[#d946ef]">JabbuStore</span>
+                            </div>
+                          </div>
                         </div>
+
                         {review.user.profileUrl ? (
                           <a
                             href={review.user.profileUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="ml-auto p-2 text-[#b7b1ce] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#d946ef] rounded-[4px]"
+                            tabIndex={isDuplicate ? -1 : undefined}
+                            className="shrink-0 p-1.5 text-[#b7b1ce] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#d946ef] rounded-[4px]"
                             aria-label={t("home.reviews.openProfile")}
                           >
                             <ExternalLink className="h-4 w-4" />
                           </a>
-                        ) : null}
+                        ) : (
+                          <Quote aria-hidden="true" className="h-4 w-4 shrink-0 text-[#d946ef]/40" />
+                        )}
                       </div>
 
-                      <p className="text-base text-white/95 leading-[1.6] break-words">
+                      <p className="text-[15px] text-white/95 leading-[1.6] break-words line-clamp-4">
                         {review.body}
                       </p>
-                    </article>
-                  );
-                })
-              )}
+                    </div>
+
+                    <time
+                      dateTime={review.createdAt}
+                      className="text-[12px] font-medium text-[#9891b3]"
+                    >
+                      {dateFormatter.format(new Date(review.createdAt))}
+                    </time>
+                  </article>
+                );
+              })}
             </div>
           </div>
+        )}
+
+        {/* Compact Steam Review Composer / Login Bar */}
+        <div className="mt-4 rounded-[4px] border border-white/10 bg-[#120d1e] p-4 sm:px-6 sm:py-4">
+          {checkingSession ? (
+            <div className="flex min-h-12 items-center justify-center text-[#b7b1ce]">
+              <Loader2 className="h-5 w-5 animate-spin" />
+            </div>
+          ) : !profile ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {t("home.reviews.login.title")}
+                </h3>
+                <p className="mt-1 text-[14px] leading-relaxed text-[#c3bdd9]">
+                  {t("home.reviews.login.desc")}
+                </p>
+              </div>
+              <div className="shrink-0">
+                <SteamLoginButton />
+              </div>
+            </div>
+          ) : hasReview ? (
+            <div className="rounded-[4px] bg-emerald-950/70 px-4 py-3 text-[14px] font-semibold text-emerald-300">
+              {submitMessage || t("home.reviews.form.received")}
+            </div>
+          ) : canSubmit ? (
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[#211c33]">
+                    {profile.avatar ? (
+                      <Image
+                        src={profile.avatar}
+                        alt={profile.name || "Steam User"}
+                        fill
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs font-bold text-white">
+                        {initialsFor(profile.name || "SU")}
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-[14px] font-bold text-white">
+                      {profile.name || "Steam User"}
+                    </p>
+                    <p className="text-[12px] font-medium text-[#b7b1ce]">
+                      {t("home.reviews.form.label")}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex-1 flex flex-col sm:flex-row gap-3">
+                  <input
+                    type="text"
+                    value={body}
+                    maxLength={500}
+                    onChange={(event) => setBody(event.target.value)}
+                    placeholder={t("home.reviews.form.placeholder")}
+                    className="h-11 w-full rounded-[4px] bg-[#191527] px-4 text-sm text-white outline-none placeholder:text-[#9891b3] focus-visible:outline-2 focus-visible:outline-[#d946ef]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[4px] bg-[#d946ef] px-5 text-[13px] font-bold uppercase tracking-[0.06em] text-[#090612] transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d946ef]"
+                  >
+                    {submitting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                    {t("home.reviews.form.submit")}
+                  </button>
+                </div>
+              </div>
+              {submitError && (
+                <p className="rounded-[4px] bg-rose-950/70 px-4 py-2.5 text-[13px] font-semibold text-rose-200">
+                  {submitError}
+                </p>
+              )}
+            </form>
+          ) : null}
         </div>
       </div>
     </section>

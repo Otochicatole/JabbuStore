@@ -354,6 +354,30 @@ body {
     .cyber-pattern {
         animation: none;
     }
+    .reviews-marquee-track {
+        animation: none;
+    }
+}
+
+@keyframes reviews-marquee {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+.reviews-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: reviews-marquee var(--reviews-marquee-duration, 45s) linear infinite;
+    will-change: transform;
+}
+
+.reviews-marquee-container:hover .reviews-marquee-track,
+.reviews-marquee-container:focus-within .reviews-marquee-track {
+    animation-play-state: paused;
 }
 
 /* Skinswap-like Components */

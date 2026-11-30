@@ -5,5 +5,5 @@ export interface Order {
   type: "BUY" | "SELL";
   totalPrice: number;
   botId?: string | null;
-  bot?: any;
+  bot?: { id?: string; name?: string | null } | null;
 }

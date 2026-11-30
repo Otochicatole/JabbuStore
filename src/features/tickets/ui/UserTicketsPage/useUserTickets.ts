@@ -37,6 +37,7 @@ export function useUserTickets() {
   const [selectedId, setSelectedId] = useState<string | null>(() => requestedTicketId);
   const [fallbackTicket, setFallbackTicket] = useState<OrderTicket | null>(null);
   const [statusFilter, setStatusFilter] = useState<TicketStatusFilter>("ALL");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,9 +47,23 @@ export function useUserTickets() {
   const [message, setMessage] = useState("");
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 1024px)").matches : true,
+  );
 
   const fetchSeqRef = useRef(0);
   const prevExternalTicketIdRef = useRef<string | null>(requestedTicketId);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const syncViewport = () => setIsDesktop(mq.matches);
+    const timeoutId = window.setTimeout(syncViewport, 0);
+    mq.addEventListener("change", syncViewport);
+    return () => {
+      window.clearTimeout(timeoutId);
+      mq.removeEventListener("change", syncViewport);
+    };
+  }, []);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -81,6 +96,7 @@ export function useUserTickets() {
     prevExternalTicketIdRef.current = requestedTicketId;
     const timeoutId = window.setTimeout(() => {
       setSelectedId(requestedTicketId);
+      if (requestedTicketId) setShowCreateForm(false);
     }, 0);
     return () => window.clearTimeout(timeoutId);
   }, [requestedTicketId]);
@@ -143,6 +159,7 @@ export function useUserTickets() {
     if (requestedOrderId) {
       const timeoutId = window.setTimeout(() => {
         setShowCreateForm(true);
+        setSelectedId(null);
         setSelectedOrderId(requestedOrderId);
       }, 0);
 
@@ -191,17 +208,45 @@ export function useUserTickets() {
     };
   }, [profile]);
 
+  const selectedFromList = useMemo(
+    () => (selectedId ? tickets.find((ticket) => ticket.id === selectedId) ?? null : null),
+    [selectedId, tickets],
+  );
+
+  useEffect(() => {
+    if (!profile || !selectedId || loading || selectedFromList || fallbackTicket?.id === selectedId) {
+      return;
+    }
+
+    let cancelled = false;
+    fetchWithAuth(`${BACKEND_URL}/tickets/${selectedId}`, {
+      headers: { "X-Ticket-Actor": "USER" },
+    })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as OrderTicket;
+      })
+      .then((data) => {
+        if (!cancelled && data) {
+          setFallbackTicket(data);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fallbackTicket?.id, loading, profile, selectedFromList, selectedId]);
+
   const selected = useMemo(() => {
     if (!selectedId) return null;
-    return (
-      tickets.find((ticket) => ticket.id === selectedId) ??
-      (fallbackTicket?.id === selectedId ? fallbackTicket : null)
-    );
-  }, [fallbackTicket, selectedId, tickets]);
+    return selectedFromList ?? (fallbackTicket?.id === selectedId ? fallbackTicket : null);
+  }, [fallbackTicket, selectedFromList, selectedId]);
 
   const handleSelectTicket = useCallback(
     (ticket: OrderTicket) => {
       const cleanTicket = ticket.unreadCount > 0 ? { ...ticket, unreadCount: 0 } : ticket;
+      setShowCreateForm(false);
       setSelectedId(ticket.id);
       setFallbackTicket(cleanTicket);
       if (ticket.unreadCount > 0) {
@@ -225,13 +270,18 @@ export function useUserTickets() {
     });
   }, [localizePath]);
 
-  const handleNewTicketClick = () => {
+  const handleNewTicketClick = useCallback(() => {
     setShowCreateForm(true);
+    setSelectedId(null);
+    setFallbackTicket(null);
     setFormError(null);
     if (orders.length > 0 && !selectedOrderId) {
-      setSelectedOrderId(orders[0].id);
+      setSelectedOrderId(orders[0]!.id);
     }
-  };
+    syncUserTicketParamsShallow(localizePath("/tickets"), (params) => {
+      params.delete("ticket");
+    });
+  }, [localizePath, orders, selectedOrderId]);
 
   const handleCloseCreateForm = useCallback(() => {
     setShowCreateForm(false);
@@ -240,10 +290,22 @@ export function useUserTickets() {
     });
   }, [localizePath]);
 
+  useEffect(() => {
+    if (!selectedId && !showCreateForm) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (selectedId) handleCloseChat();
+        else if (showCreateForm) handleCloseCreateForm();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleCloseChat, handleCloseCreateForm, selectedId, showCreateForm]);
+
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOrderId) {
-      setFormError("Debes seleccionar una orden valida.");
+      setFormError("Debes seleccionar una orden válida.");
       return;
     }
     if (subject.trim().length < 3 || subject.trim().length > 120) {
@@ -251,7 +313,7 @@ export function useUserTickets() {
       return;
     }
     if (!message.trim() || message.trim().length > 2000) {
-      setFormError("El mensaje no puede estar vacio ni superar los 2000 caracteres.");
+      setFormError("El mensaje no puede estar vacío ni superar los 2000 caracteres.");
       return;
     }
 
@@ -289,13 +351,43 @@ export function useUserTickets() {
     }
   };
 
+  const searchMatchedTickets = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return tickets;
+    return tickets.filter((ticket) => {
+      const subjectMatch = ticket.subject.toLowerCase().includes(q);
+      const orderMatch = ticket.orderId.toLowerCase().includes(q);
+      const lastBodyMatch = ticket.lastMessage?.body?.toLowerCase().includes(q);
+      return subjectMatch || orderMatch || lastBodyMatch;
+    });
+  }, [search, tickets]);
+
+  const statusCounts = useMemo(() => {
+    let open = 0;
+    let closed = 0;
+    for (const ticket of searchMatchedTickets) {
+      if (ticket.status === "OPEN") open += 1;
+      else if (ticket.status === "CLOSED") closed += 1;
+    }
+    return {
+      ALL: searchMatchedTickets.length,
+      OPEN: open,
+      CLOSED: closed,
+    } as Record<TicketStatusFilter, number>;
+  }, [searchMatchedTickets]);
+
   const filteredTickets = useMemo(
     () =>
-      tickets.filter((ticket) => {
+      searchMatchedTickets.filter((ticket) => {
         if (statusFilter === "ALL") return true;
         return ticket.status === statusFilter;
       }),
-    [statusFilter, tickets],
+    [searchMatchedTickets, statusFilter],
+  );
+
+  const totalUnreadCount = useMemo(
+    () => tickets.reduce((acc, item) => acc + (item.unreadCount || 0), 0),
+    [tickets],
   );
 
   const orderOptions = useMemo(
@@ -318,6 +410,7 @@ export function useUserTickets() {
     handleCreateTicket,
     handleNewTicketClick,
     handleSelectTicket,
+    isDesktop,
     loadTickets,
     loading,
     locale,
@@ -326,16 +419,21 @@ export function useUserTickets() {
     orders,
     ordersLoading,
     profile,
+    search,
     selected,
+    selectedId,
     selectedOrderId,
     setMessage,
+    setSearch,
     setSelectedOrderId,
     setStatusFilter,
     setSubject,
     showCreateForm,
+    statusCounts,
     statusFilter,
     subject,
     t,
     tickets,
+    totalUnreadCount,
   };
 }

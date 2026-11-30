@@ -1,4 +1,4 @@
-import { Plus, RefreshCw, Ticket } from "lucide-react";
+import { MessageSquare, Plus, RefreshCw } from "lucide-react";
 
 import type { TranslationParams } from "@/shared/i18n/types";
 
@@ -6,44 +6,61 @@ type Translate = (key: string, params?: TranslationParams) => string;
 
 export function TicketPageHeader({
   loading,
+  totalUnreadCount = 0,
   onNewTicket,
   onRefresh,
   t,
 }: {
   loading: boolean;
+  totalUnreadCount?: number;
   onNewTicket: () => void;
   onRefresh: () => void;
   t: Translate;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8 border-b border-white/5 pb-6">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-          <Ticket className="w-8 h-8 text-accent animate-pulse" />
-          {t("nav.tickets")}
-        </h1>
-        <p className="text-sm text-[#8984a1] mt-1.5 font-medium">
-          {t("tickets.pageDescription")}
-        </p>
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 border-b border-white/[0.07] pb-4">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/15 text-accent">
+            <MessageSquare className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                {t("nav.tickets")}
+              </h1>
+              {totalUnreadCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-accent/35 bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-fuchsia-200 tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-accent" />
+                  {totalUnreadCount} {t("tickets.unreadFilter")}
+                </span>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-[#a59ec0] mt-0.5">
+              {t("tickets.pageDescription")}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2.5 shrink-0">
         <button
+          type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="flex items-center justify-center gap-2 h-12 px-6 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 rounded-[3px] text-sm font-black uppercase tracking-wider text-white transition-all duration-300 disabled:opacity-50 cursor-pointer"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#18142b] px-3.5 text-xs font-semibold text-[#dfd9f2] hover:border-white/20 hover:bg-[#211c3a] hover:text-white disabled:opacity-50 transition-colors cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-accent" : ""}`} />
-          <span className="hidden sm:inline">{t("common.refresh")}</span>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-accent" : ""}`} />
+          <span>{t("common.refresh")}</span>
         </button>
 
         <button
           type="button"
           onClick={onNewTicket}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded-[3px] bg-gradient-to-r from-accent to-fuchsia-600 hover:from-accent hover:to-fuchsia-500 px-6 py-3 text-sm font-black uppercase text-white shadow-[0_0_20px_rgba(217,70,239,0.35)] hover:shadow-[0_0_30px_rgba(217,70,239,0.5)] hover:scale-105 active:scale-95 transition-all duration-300"
+          className="inline-flex h-10 flex-1 sm:flex-initial items-center justify-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-white hover:bg-accent/90 transition-colors cursor-pointer"
         >
           <Plus className="h-4 w-4" />
-          {t("tickets.openTicket")}
+          <span>{t("tickets.openTicket")}</span>
         </button>
       </div>
     </div>

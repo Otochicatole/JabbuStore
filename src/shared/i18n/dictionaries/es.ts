@@ -1738,6 +1738,8 @@ export const es = {
   "tickets.filterAll": "Todos",
   "tickets.noTicketsFiltered": "No tienes consultas registradas bajo este filtro en este momento.",
   "tickets.pageDescription": "Revisa y administra tus consultas de soporte asociadas a compras o ventas en curso.",
+  "tickets.searchUserPlaceholder": "Buscar por orden o asunto...",
+  "tickets.selectOrCreateHint": "Elegí un ticket de la lista para ver la conversación o abrí uno nuevo.",
   "tickets.loginRequiredTitle": "Inicia Sesión Requerido",
   "tickets.loginRequired": "Por favor, inicia sesión con tu cuenta de Steam para acceder al centro de soporte y revisar tus tickets.",
   "admin.tickets.createdAt": "Creado el",

@@ -1736,6 +1736,8 @@ export const en = {
   "tickets.filterAll": "All",
   "tickets.noTicketsFiltered": "You have no inquiries registered under this filter right now.",
   "tickets.pageDescription": "Review and manage your support inquiries related to ongoing purchases or sales.",
+  "tickets.searchUserPlaceholder": "Search by order or subject...",
+  "tickets.selectOrCreateHint": "Select a ticket from the list to view the conversation or open a new one.",
   "tickets.loginRequiredTitle": "Login Required",
   "tickets.loginRequired": "Please sign in with your Steam account to access the support center and review your tickets.",
   "admin.tickets.createdAt": "Created on",

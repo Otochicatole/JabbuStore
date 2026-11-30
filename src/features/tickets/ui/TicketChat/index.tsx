@@ -658,8 +658,10 @@ export function TicketChat({
                   )}
 
                   <div
-                    className={`flex min-w-0 max-w-[82%] sm:max-w-[70%] flex-col ${
-                      mine ? "items-end" : "items-start"
+                    className={`flex min-w-0 sm:max-w-[70%] flex-col ${
+                      mine
+                        ? "max-w-[85%] items-end"
+                        : "max-w-[calc(100%-2.75rem)] items-start"
                     }`}
                   >
                     {!isGroupedWithPrev && (

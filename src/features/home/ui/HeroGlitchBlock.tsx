@@ -78,12 +78,12 @@ export function HeroGlitchBlock({
       noise={0.35}
       slices={24}
     >
-      <div
-        className={`flex flex-col items-center text-center py-4 px-2 ${
-          !nativeHtmlInCanvas ? "hero-glitch-base" : ""
-        }`}
-      >
-        <div className="relative inline-block py-2">
+      <div className="flex flex-col items-center text-center py-4 px-2">
+        <div
+          className={`relative inline-block py-3 px-3 ${
+            !nativeHtmlInCanvas ? "hero-glitch-base" : ""
+          }`}
+        >
           <h1
             aria-label="JabbuStore"
             className="font-[family-name:var(--font-unbounded)] text-[clamp(2.6rem,7.2vw,6rem)] font-black leading-[1.04] tracking-[-0.03em]"
@@ -95,14 +95,14 @@ export function HeroGlitchBlock({
             <>
               <span
                 aria-hidden="true"
-                className="hero-glitch-layer-cyan pointer-events-none select-none absolute inset-0 py-2 font-[family-name:var(--font-unbounded)] text-[clamp(2.6rem,7.2vw,6rem)] font-black leading-[1.04] tracking-[-0.03em]"
+                className="hero-glitch-layer-cyan pointer-events-none select-none absolute inset-0 py-3 px-3 font-[family-name:var(--font-unbounded)] text-[clamp(2.6rem,7.2vw,6rem)] font-black leading-[1.04] tracking-[-0.03em]"
               >
                 <AnimatedBrandWord forceColor="#03e9f4" />
               </span>
 
               <span
                 aria-hidden="true"
-                className="hero-glitch-layer-magenta pointer-events-none select-none absolute inset-0 py-2 font-[family-name:var(--font-unbounded)] text-[clamp(2.6rem,7.2vw,6rem)] font-black leading-[1.04] tracking-[-0.03em]"
+                className="hero-glitch-layer-magenta pointer-events-none select-none absolute inset-0 py-3 px-3 font-[family-name:var(--font-unbounded)] text-[clamp(2.6rem,7.2vw,6rem)] font-black leading-[1.04] tracking-[-0.03em]"
               >
                 <AnimatedBrandWord forceColor="#d946ef" />
               </span>

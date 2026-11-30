@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   BarChart3,
@@ -15,6 +16,7 @@ import {
   PieChart,
   RefreshCw,
   ShoppingBag,
+  Table2,
   TrendingUp,
   Trophy,
   UserRound,
@@ -36,7 +38,8 @@ import {
 } from "@/features/admin/ui/AdminShell";
 
 type AnalyticsPeriod = "day" | "month" | "year" | "custom";
-type ChartMetricMode = "amounts" | "orders";
+type ChartViewType = "bars" | "line" | "cumulative" | "table";
+type SeriesKey = "revenue" | "cost" | "profit";
 
 interface AnalyticsSeriesPoint {
   key: string;
@@ -189,8 +192,17 @@ export function AdminAnalyticsPage() {
   });
   const [customTo, setCustomTo] = useState<string>(() => getTodayDateString());
 
-  const [chartMode, setChartMode] = useState<ChartMetricMode>("amounts");
+  const [visibleSeries, setVisibleSeries] = useState<Record<SeriesKey, boolean>>({
+    revenue: true,
+    cost: true,
+    profit: true,
+  });
+  const [chartView, setChartView] = useState<ChartViewType>("bars");
   const [hoveredPoint, setHoveredPoint] = useState<AnalyticsSeriesPoint | null>(null);
+
+  const toggleSeries = (key: SeriesKey) => {
+    setVisibleSeries((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
   const [undeclaredModalOpen, setUndeclaredModalOpen] = useState(false);
 
   const [data, setData] = useState<SalesAnalyticsResponse | null>(null);
@@ -265,16 +277,43 @@ export function AdminAnalyticsPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [undeclaredModalOpen]);
 
+  const cumulativeSeries = useMemo<AnalyticsSeriesPoint[]>(() => {
+    if (!data?.series.length) return [];
+    let accRev = 0;
+    let accCost = 0;
+    let accProfit = 0;
+    let accOrders = 0;
+    return data.series.map((p) => {
+      accRev += p.revenueUsd;
+      accCost += p.costUsd;
+      accProfit += p.profitUsd;
+      accOrders += p.ordersCount;
+      return {
+        ...p,
+        revenueUsd: Number(accRev.toFixed(2)),
+        costUsd: Number(accCost.toFixed(2)),
+        profitUsd: Number(accProfit.toFixed(2)),
+        ordersCount: accOrders,
+      };
+    });
+  }, [data]);
+
+  const activeLineSeries = chartView === "cumulative" ? cumulativeSeries : (data?.series ?? []);
+
   const maxChartValue = useMemo(() => {
-    if (!data?.series.length) return 1;
-    if (chartMode === "orders") {
-      return Math.max(1, ...data.series.map((p) => p.ordersCount));
-    }
+    const src = chartView === "cumulative" ? cumulativeSeries : (data?.series ?? []);
+    if (!src.length) return 1;
     return Math.max(
       1,
-      ...data.series.map((p) => Math.max(p.revenueUsd, p.costUsd, Math.abs(p.profitUsd))),
+      ...src.map((p) =>
+        Math.max(
+          visibleSeries.revenue ? p.revenueUsd : 0,
+          visibleSeries.cost ? p.costUsd : 0,
+          visibleSeries.profit ? Math.abs(p.profitUsd) : 0,
+        ),
+      ),
     );
-  }, [data, chartMode]);
+  }, [data, cumulativeSeries, visibleSeries, chartView]);
 
   const summary = data?.summary;
 
@@ -580,49 +619,78 @@ export function AdminAnalyticsPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-3 text-[11px] text-[#c2bdd6]">
-                  {chartMode === "amounts" ? (
-                    <>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-accent" />
-                        {t("admin.analytics.chartRevenue")}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-sky-400" />
-                        {t("admin.analytics.chartCost")}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />
-                        {t("admin.analytics.chartProfit")}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-sm bg-accent" />
-                      {t("admin.analytics.kpi.salesCount")}
-                    </span>
-                  )}
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {(
+                    [
+                      {
+                        key: "revenue",
+                        label: t("admin.analytics.chartRevenue"),
+                        dotClass: "bg-accent",
+                        activeClass: "border-accent/40 bg-accent/10 text-white",
+                      },
+                      {
+                        key: "cost",
+                        label: t("admin.analytics.chartCost"),
+                        dotClass: "bg-sky-400",
+                        activeClass: "border-sky-400/40 bg-sky-400/10 text-white",
+                      },
+                      {
+                        key: "profit",
+                        label: t("admin.analytics.chartProfit"),
+                        dotClass: "bg-emerald-400",
+                        activeClass: "border-emerald-400/40 bg-emerald-400/10 text-white",
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const active = visibleSeries[item.key];
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => toggleSeries(item.key)}
+                        aria-pressed={active}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-medium transition-all cursor-pointer ${
+                          active
+                            ? item.activeClass
+                            : "border-white/5 bg-transparent text-[#6f688a] opacity-55 line-through hover:opacity-80"
+                        }`}
+                      >
+                        <span
+                          className={`h-2.5 w-2.5 rounded-sm transition-opacity ${item.dotClass} ${
+                            active ? "opacity-100" : "opacity-40"
+                          }`}
+                        />
+                        {item.label}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="inline-flex rounded-md border border-white/10 bg-[#0d0a18] p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setChartMode("amounts")}
-                    className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                      chartMode === "amounts" ? "bg-accent text-white" : "text-[#9e98b6] hover:text-white"
-                    }`}
-                  >
-                    USD
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChartMode("orders")}
-                    className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
-                      chartMode === "orders" ? "bg-accent text-white" : "text-[#9e98b6] hover:text-white"
-                    }`}
-                  >
-                    {t("admin.analytics.ordersShort")}
-                  </button>
+                  {(
+                    [
+                      { id: "bars", icon: BarChart3, label: t("admin.analytics.chartView.bars") },
+                      { id: "line", icon: Activity, label: t("admin.analytics.chartView.line") },
+                      { id: "cumulative", icon: TrendingUp, label: t("admin.analytics.chartView.cumulative") },
+                      { id: "table", icon: Table2, label: t("admin.analytics.chartView.table") },
+                    ] as const
+                  ).map((view) => {
+                    const ViewIcon = view.icon;
+                    const active = chartView === view.id;
+                    return (
+                      <button
+                        key={view.id}
+                        type="button"
+                        onClick={() => setChartView(view.id)}
+                        className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active ? "bg-accent text-white" : "text-[#9e98b6] hover:text-white"
+                        }`}
+                      >
+                        <ViewIcon className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">{view.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -631,9 +699,9 @@ export function AdminAnalyticsPage() {
               <div className="py-12 text-center text-xs text-[#9e98b6]">
                 {t("admin.analytics.noData")}
               </div>
-            ) : (
-              <div className="overflow-x-auto pb-2 custom-scrollbar">
-                <div className="flex h-64 min-w-[600px] items-end gap-1.5 rounded-lg border border-white/[0.05] bg-[#0d0a18] px-4 pt-6 pb-3">
+            ) : chartView === "bars" ? (
+              <div className="w-full overflow-x-auto rounded-lg border border-white/[0.05] bg-[#0d0a18] custom-scrollbar">
+                <div className="flex h-64 min-w-full w-max md:w-full items-end gap-1.5 px-3 sm:px-4 pt-6 pb-3">
                   {data.series.map((point) => {
                     const revPct = Math.max(2, Math.round((point.revenueUsd / maxChartValue) * 100));
                     const costPct = Math.max(2, Math.round((point.costUsd / maxChartValue) * 100));
@@ -641,57 +709,267 @@ export function AdminAnalyticsPage() {
                       2,
                       Math.round((Math.max(0, point.profitUsd) / maxChartValue) * 100),
                     );
-                    const ordersPct = Math.max(2, Math.round((point.ordersCount / maxChartValue) * 100));
 
                     return (
                       <div
                         key={point.key}
                         onMouseEnter={() => setHoveredPoint(point)}
                         onMouseLeave={() => setHoveredPoint(null)}
-                        className="group flex flex-1 min-w-[18px] h-full flex-col items-center justify-end gap-2"
+                        onClick={() => setHoveredPoint(point)}
+                        className="group flex w-8 md:w-auto md:flex-1 md:min-w-[20px] shrink-0 h-full flex-col items-center justify-end gap-2 cursor-pointer"
                       >
                         <div className="flex w-full flex-1 items-end justify-center gap-0.5 rounded px-0.5 transition-colors group-hover:bg-white/[0.04]">
-                          {chartMode === "amounts" ? (
-                            <>
-                              <div
-                                style={{ height: point.revenueUsd > 0 ? `${revPct}%` : "2px" }}
-                                className={`w-1.5 sm:w-2 rounded-t transition-all ${
-                                  point.revenueUsd > 0 ? "bg-accent" : "bg-white/10"
-                                }`}
-                              />
-                              <div
-                                style={{ height: point.costUsd > 0 ? `${costPct}%` : "2px" }}
-                                className={`w-1.5 sm:w-2 rounded-t transition-all ${
-                                  point.costUsd > 0 ? "bg-sky-400" : "bg-white/10"
-                                }`}
-                              />
-                              <div
-                                style={{ height: point.profitUsd > 0 ? `${profitPct}%` : "2px" }}
-                                className={`w-1.5 sm:w-2 rounded-t transition-all ${
-                                  point.profitUsd > 0
-                                    ? "bg-emerald-400"
-                                    : point.profitUsd < 0
-                                      ? "bg-rose-400"
-                                      : "bg-white/10"
-                                }`}
-                              />
-                            </>
-                          ) : (
+                          {visibleSeries.revenue && (
                             <div
-                              style={{ height: point.ordersCount > 0 ? `${ordersPct}%` : "2px" }}
-                              className={`w-2.5 sm:w-3.5 rounded-t transition-all ${
-                                point.ordersCount > 0 ? "bg-accent" : "bg-white/10"
+                              style={{ height: point.revenueUsd > 0 ? `${revPct}%` : "2px" }}
+                              className={`w-1.5 sm:w-2 rounded-t transition-all ${
+                                point.revenueUsd > 0 ? "bg-accent" : "bg-white/10"
+                              }`}
+                            />
+                          )}
+                          {visibleSeries.cost && (
+                            <div
+                              style={{ height: point.costUsd > 0 ? `${costPct}%` : "2px" }}
+                              className={`w-1.5 sm:w-2 rounded-t transition-all ${
+                                point.costUsd > 0 ? "bg-sky-400" : "bg-white/10"
+                              }`}
+                            />
+                          )}
+                          {visibleSeries.profit && (
+                            <div
+                              style={{ height: point.profitUsd > 0 ? `${profitPct}%` : "2px" }}
+                              className={`w-1.5 sm:w-2 rounded-t transition-all ${
+                                point.profitUsd > 0
+                                  ? "bg-emerald-400"
+                                  : point.profitUsd < 0
+                                    ? "bg-rose-400"
+                                    : "bg-white/10"
                               }`}
                             />
                           )}
                         </div>
-                        <span className="truncate max-w-full text-[10px] font-mono text-[#8e88a6] tabular-nums">
+                        <span className="whitespace-nowrap text-[9px] sm:text-[10px] font-mono text-[#8e88a6] tabular-nums">
                           {point.label}
                         </span>
                       </div>
                     );
                   })}
                 </div>
+              </div>
+            ) : chartView === "line" || chartView === "cumulative" ? (
+              (() => {
+                const svgW = 800;
+                const svgH = 220;
+                const padTop = 14;
+                const padBottom = 10;
+                const plotH = svgH - padTop - padBottom;
+                const n = activeLineSeries.length;
+                const getX = (idx: number) => (n <= 1 ? svgW / 2 : (idx / (n - 1)) * svgW);
+                const getY = (val: number) =>
+                  padTop + plotH - (Math.max(0, val) / maxChartValue) * plotH;
+
+                const buildLinePath = (vals: number[]) =>
+                  vals
+                    .map((v, idx) => `${idx === 0 ? "M" : "L"} ${getX(idx).toFixed(2)} ${getY(v).toFixed(2)}`)
+                    .join(" ");
+
+                const buildAreaPath = (vals: number[]) => {
+                  if (vals.length === 0) return "";
+                  const line = buildLinePath(vals);
+                  return `${line} L ${getX(vals.length - 1).toFixed(2)} ${(padTop + plotH).toFixed(2)} L ${getX(0).toFixed(2)} ${(padTop + plotH).toFixed(2)} Z`;
+                };
+
+                const revValues = activeLineSeries.map((p) => p.revenueUsd);
+                const costValues = activeLineSeries.map((p) => p.costUsd);
+                const profitValues = activeLineSeries.map((p) => Math.max(0, p.profitUsd));
+
+                const yTicks = [1, 0.66, 0.33, 0];
+                const labelStep = Math.max(1, Math.ceil(n / 6));
+
+                return (
+                  <div className="rounded-lg border border-white/[0.05] bg-[#0d0a18] p-3 sm:p-4 space-y-2 overflow-hidden">
+                    <div className="relative flex h-52 sm:h-60 gap-2 sm:gap-3">
+                      <div className="flex flex-col justify-between py-2 text-right text-[9px] sm:text-[10px] font-mono text-[#787196] tabular-nums select-none shrink-0">
+                        {yTicks.map((ratio) => {
+                          const val = maxChartValue * ratio;
+                          return (
+                            <span key={ratio}>
+                              {`$${val >= 1000 ? `${(val / 1000).toFixed(1)}k` : val.toFixed(0)}`}
+                            </span>
+                          );
+                        })}
+                      </div>
+
+                      <div className="relative flex-1 min-w-0">
+                        <svg
+                          viewBox={`0 0 ${svgW} ${svgH}`}
+                          preserveAspectRatio="none"
+                          className="h-full w-full overflow-visible"
+                        >
+                          <defs>
+                            <linearGradient id="revAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#d946ef" stopOpacity="0.32" />
+                              <stop offset="100%" stopColor="#d946ef" stopOpacity="0.0" />
+                            </linearGradient>
+                            <linearGradient id="costAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.22" />
+                              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+                            </linearGradient>
+                            <linearGradient id="profitAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#34d399" stopOpacity="0.26" />
+                              <stop offset="100%" stopColor="#34d399" stopOpacity="0.0" />
+                            </linearGradient>
+                          </defs>
+
+                          {yTicks.map((ratio) => {
+                            const y = padTop + plotH * (1 - ratio);
+                            return (
+                              <line
+                                key={ratio}
+                                x1={0}
+                                x2={svgW}
+                                y1={y}
+                                y2={y}
+                                stroke="rgba(255,255,255,0.06)"
+                                strokeDasharray="4 4"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            );
+                          })}
+
+                          {visibleSeries.revenue && (
+                            <>
+                              <path d={buildAreaPath(revValues)} fill="url(#revAreaGrad)" />
+                              <path
+                                d={buildLinePath(revValues)}
+                                fill="none"
+                                stroke="#d946ef"
+                                strokeWidth={2.2}
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            </>
+                          )}
+                          {visibleSeries.cost && (
+                            <>
+                              <path d={buildAreaPath(costValues)} fill="url(#costAreaGrad)" />
+                              <path
+                                d={buildLinePath(costValues)}
+                                fill="none"
+                                stroke="#38bdf8"
+                                strokeWidth={2}
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            </>
+                          )}
+                          {visibleSeries.profit && (
+                            <>
+                              <path d={buildAreaPath(profitValues)} fill="url(#profitAreaGrad)" />
+                              <path
+                                d={buildLinePath(profitValues)}
+                                fill="none"
+                                stroke="#34d399"
+                                strokeWidth={2.2}
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            </>
+                          )}
+                        </svg>
+
+                        {/* Interactive hover/tap columns */}
+                        <div className="absolute inset-0 flex">
+                          {activeLineSeries.map((point) => {
+                            const isHovered = hoveredPoint?.key === point.key;
+                            return (
+                              <div
+                                key={point.key}
+                                onMouseEnter={() => setHoveredPoint(point)}
+                                onMouseLeave={() => setHoveredPoint(null)}
+                                onClick={() => setHoveredPoint(point)}
+                                className="relative flex-1 h-full cursor-crosshair"
+                              >
+                                {isHovered && (
+                                  <div className="absolute inset-y-2 left-1/2 w-px -translate-x-1/2 bg-white/30" />
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between gap-1 pl-8 sm:pl-10 text-[9px] sm:text-[10px] font-mono text-[#8e88a6] tabular-nums">
+                      {activeLineSeries.map((point, idx) =>
+                        idx % labelStep === 0 || idx === n - 1 ? (
+                          <span key={point.key} className="whitespace-nowrap">{point.label}</span>
+                        ) : null,
+                      )}
+                    </div>
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="overflow-x-auto rounded-lg border border-white/[0.06] bg-[#0d0a18] max-h-80 overflow-y-auto custom-scrollbar">
+                <table className="w-full min-w-[520px] text-left text-xs tabular-nums">
+                  <thead className="sticky top-0 bg-[#141024] text-[11px] uppercase tracking-wider text-[#9e98b6] border-b border-white/[0.06]">
+                    <tr>
+                      <th className="px-3.5 py-2.5 font-semibold">{t("admin.analytics.tableDate")}</th>
+                      <th className="px-3.5 py-2.5 font-semibold text-right">{t("admin.analytics.ordersShort")}</th>
+                      {visibleSeries.revenue && (
+                        <th className="px-3.5 py-2.5 font-semibold text-right">{t("admin.analytics.chartRevenue")}</th>
+                      )}
+                      {visibleSeries.cost && (
+                        <th className="px-3.5 py-2.5 font-semibold text-right">{t("admin.analytics.chartCost")}</th>
+                      )}
+                      {visibleSeries.profit && (
+                        <th className="px-3.5 py-2.5 font-semibold text-right">{t("admin.analytics.chartProfit")}</th>
+                      )}
+                      <th className="px-3.5 py-2.5 font-semibold text-right">{t("admin.analytics.tableMargin")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.04]">
+                    {data.series.map((point) => {
+                      const margin =
+                        point.revenueUsd > 0 ? (point.profitUsd / point.revenueUsd) * 100 : 0;
+                      return (
+                        <tr
+                          key={point.key}
+                          onMouseEnter={() => setHoveredPoint(point)}
+                          onMouseLeave={() => setHoveredPoint(null)}
+                          className="transition-colors hover:bg-white/[0.03]"
+                        >
+                          <td className="px-3.5 py-2 font-mono text-[#c2bdd6]">{point.label}</td>
+                          <td className="px-3.5 py-2 text-right text-white">{point.ordersCount}</td>
+                          {visibleSeries.revenue && (
+                            <td className="px-3.5 py-2 text-right text-white font-medium">
+                              ${point.revenueUsd.toFixed(2)}
+                            </td>
+                          )}
+                          {visibleSeries.cost && (
+                            <td className="px-3.5 py-2 text-right text-sky-300">
+                              ${point.costUsd.toFixed(2)}
+                            </td>
+                          )}
+                          {visibleSeries.profit && (
+                            <td
+                              className={`px-3.5 py-2 text-right font-semibold ${
+                                point.profitUsd > 0
+                                  ? "text-emerald-300"
+                                  : point.profitUsd < 0
+                                    ? "text-rose-300"
+                                    : "text-[#8e88a6]"
+                              }`}
+                            >
+                              {point.profitUsd >= 0 ? "+" : ""}${point.profitUsd.toFixed(2)}
+                            </td>
+                          )}
+                          <td className="px-3.5 py-2 text-right text-[#9e98b6]">
+                            {margin.toFixed(1)}%
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </AdminSection>

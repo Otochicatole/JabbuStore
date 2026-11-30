@@ -86,7 +86,7 @@ export function SettingsShell({ children }: { children: React.ReactNode }) {
 
       {/* Desktop split layout: categorized settings navigation aside + active subroute */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[240px_1fr] lg:items-start">
-        <aside className="hidden rounded-lg border border-white/[0.07] bg-[#141124] p-3 lg:block lg:sticky lg:top-6">
+        <aside className="hidden rounded-lg border border-white/[0.07] bg-[#141124] p-3 lg:block lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto custom-scrollbar">
           <nav className="space-y-4" aria-label={t("admin.globalSettings")}>
             {groupedSections.map((group) => (
               <div key={group.id} className="space-y-1">

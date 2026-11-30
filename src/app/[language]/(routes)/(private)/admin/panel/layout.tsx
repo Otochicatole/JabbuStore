@@ -348,7 +348,7 @@ export default function AdminLayout({
   return (
     <NotificationProvider actor="ADMIN" enabled={!!adminUser}>
       <TicketNotificationProvider actor="ADMIN" enabled={!!adminUser}>
-        <div className="min-h-screen min-w-0 bg-[#0b0914] text-white flex flex-col md:flex-row overflow-x-hidden">
+        <div className="min-h-screen min-w-0 bg-[#0b0914] text-white flex flex-col md:flex-row overflow-x-clip">
           {/* Sidebar */}
           <aside
             className={`group/aside fixed inset-y-0 left-0 z-[60] flex flex-col border-r border-white/[0.07] bg-[#120f22] transition-all duration-200 ${

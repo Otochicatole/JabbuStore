@@ -69,7 +69,7 @@ export function TicketsListPanel({
   ];
 
   return (
-    <div className="flex min-h-[380px] max-h-[calc(100dvh-210px)] min-w-0 flex-col overflow-hidden border-b border-white/[0.07] bg-[#141124] lg:min-h-0 lg:max-h-none lg:h-full lg:border-r lg:border-b-0">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#141124] lg:border-r lg:border-white/[0.07]">
       {/* Search + Non-Jumping Status Filter Bar */}
       <div className="shrink-0 space-y-2.5 border-b border-white/[0.07] bg-[#161229] p-3">
         <div className="relative">
@@ -272,7 +272,7 @@ export function TicketsListPanel({
 
 export function TicketsError({ error }: { error: string }) {
   return (
-    <div className="mb-4 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3.5 text-xs font-medium text-rose-200 flex items-center gap-2.5">
+    <div className="mb-3 shrink-0 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3 text-xs font-medium text-rose-200 flex items-center gap-2.5">
       <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
       <span>{error}</span>
     </div>

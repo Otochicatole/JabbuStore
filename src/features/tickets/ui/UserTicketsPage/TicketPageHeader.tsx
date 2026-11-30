@@ -18,7 +18,7 @@ export function TicketPageHeader({
   t: Translate;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 border-b border-white/[0.07] pb-4">
+    <div className="mb-3 sm:mb-4 flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-white/[0.07] pb-3 sm:pb-3.5">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/15 text-accent">

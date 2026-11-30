@@ -45,43 +45,44 @@ function UserTicketsPageContent() {
     : "/purchases";
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-22 sm:pt-28 pb-12 sm:pb-16 text-white min-h-screen font-sans">
-      <TicketPageHeader
-        loading={tickets.loading}
-        totalUnreadCount={tickets.totalUnreadCount}
-        onNewTicket={tickets.handleNewTicketClick}
-        onRefresh={() => void tickets.loadTickets(false)}
-        t={tickets.t}
-      />
+    <div className="pt-16">
+      <div className="mx-auto flex h-[calc(98dvh-4rem)] max-w-7xl flex-col overflow-hidden px-3 pt-2.5 pb-2 text-white font-sans sm:px-6 sm:pt-4 sm:pb-3">
+        <TicketPageHeader
+          loading={tickets.loading}
+          totalUnreadCount={tickets.totalUnreadCount}
+          onNewTicket={tickets.handleNewTicketClick}
+          onRefresh={() => void tickets.loadTickets(false)}
+          t={tickets.t}
+        />
 
-      {tickets.error && <TicketsError error={tickets.error} />}
+        {tickets.error && <TicketsError error={tickets.error} />}
 
-      {/* Mobile Fullscreen CreateTicket Sheet (< lg) */}
-      {!tickets.isDesktop &&
-        tickets.showCreateForm &&
-        typeof document !== "undefined" && (
-          <div className="fixed inset-0 z-[120] h-dvh w-full bg-[#0c0a16] lg:hidden">
-            <CreateTicketForm
-              creating={tickets.creating}
-              formError={tickets.formError}
-              message={tickets.message}
-              orders={tickets.orders}
-              ordersLoading={tickets.ordersLoading}
-              selectedOrderId={tickets.selectedOrderId}
-              subject={tickets.subject}
-              mobileSheet
-              onClose={tickets.handleCloseCreateForm}
-              onMessageChange={tickets.setMessage}
-              onOrderChange={tickets.setSelectedOrderId}
-              onSubmit={tickets.handleCreateTicket}
-              onSubjectChange={tickets.setSubject}
-              t={tickets.t}
-            />
-          </div>
-        )}
+        {/* Mobile Fullscreen CreateTicket Sheet (< lg) */}
+        {!tickets.isDesktop &&
+          tickets.showCreateForm &&
+          typeof document !== "undefined" && (
+            <div className="fixed inset-0 z-[120] h-dvh w-full bg-[#0c0a16] lg:hidden">
+              <CreateTicketForm
+                creating={tickets.creating}
+                formError={tickets.formError}
+                message={tickets.message}
+                orders={tickets.orders}
+                ordersLoading={tickets.ordersLoading}
+                selectedOrderId={tickets.selectedOrderId}
+                subject={tickets.subject}
+                mobileSheet
+                onClose={tickets.handleCloseCreateForm}
+                onMessageChange={tickets.setMessage}
+                onOrderChange={tickets.setSelectedOrderId}
+                onSubmit={tickets.handleCreateTicket}
+                onSubjectChange={tickets.setSubject}
+                t={tickets.t}
+              />
+            </div>
+          )}
 
-      {/* Unified Split-Desk Helpdesk Workspace */}
-      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-[0_18px_48px_rgba(0,0,0,0.4)] lg:h-[clamp(540px,calc(100dvh-195px),800px)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)]">
+        {/* Unified Split-Desk Helpdesk Workspace */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-[0_18px_48px_rgba(0,0,0,0.4)] lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)]">
         {/* Left Inbox Rail */}
         <TicketsListPanel
           filteredTickets={tickets.filteredTickets}
@@ -245,6 +246,7 @@ function UserTicketsPageContent() {
           t={tickets.t}
         />
       )}
+      </div>
     </div>
   );
 }

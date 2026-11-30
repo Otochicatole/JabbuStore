@@ -79,7 +79,7 @@ function UserTicketsPageContent() {
       )}
 
       {/* Unified Split-Desk Helpdesk Workspace */}
-      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-[0_18px_48px_rgba(0,0,0,0.4)] lg:h-[clamp(540px,calc(100dvh-195px),800px)] lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-[0_18px_48px_rgba(0,0,0,0.4)] lg:h-[clamp(540px,calc(100dvh-195px),800px)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)]">
         {/* Left Inbox Rail */}
         <TicketsListPanel
           filteredTickets={tickets.filteredTickets}
@@ -96,7 +96,7 @@ function UserTicketsPageContent() {
         />
 
         {/* Right Conversation / Form Stage (Desktop lg+) */}
-        <div className="hidden min-w-0 flex-col overflow-hidden bg-[#0c0a16] lg:flex lg:h-full">
+        <div className="hidden min-h-0 min-w-0 flex-col overflow-hidden bg-[#0c0a16] lg:flex lg:h-full">
           {tickets.showCreateForm ? (
             <CreateTicketForm
               creating={tickets.creating}

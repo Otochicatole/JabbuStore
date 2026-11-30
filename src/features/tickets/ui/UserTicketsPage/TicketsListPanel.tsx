@@ -69,7 +69,7 @@ export function TicketsListPanel({
   ];
 
   return (
-    <div className="flex min-h-[420px] max-h-[calc(100dvh-210px)] lg:max-h-none lg:h-full min-w-0 flex-col border-b border-white/[0.07] bg-[#141124] lg:border-r lg:border-b-0">
+    <div className="flex min-h-[380px] max-h-[calc(100dvh-210px)] min-w-0 flex-col overflow-hidden border-b border-white/[0.07] bg-[#141124] lg:min-h-0 lg:max-h-none lg:h-full lg:border-r lg:border-b-0">
       {/* Search + Non-Jumping Status Filter Bar */}
       <div className="shrink-0 space-y-2.5 border-b border-white/[0.07] bg-[#161229] p-3">
         <div className="relative">

@@ -361,9 +361,9 @@ export function AdminTicketsPage() {
       {error && <AdminAlert>{error}</AdminAlert>}
 
       {/* Unified Helpdesk Split Workspace */}
-      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-[0_18px_48px_rgba(0,0,0,0.4)] lg:h-[clamp(540px,calc(100dvh-185px),820px)] lg:grid-cols-[370px_minmax(0,1fr)] xl:grid-cols-[395px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-[0_18px_48px_rgba(0,0,0,0.4)] lg:h-[clamp(540px,calc(100dvh-185px),820px)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[370px_minmax(0,1fr)] xl:grid-cols-[395px_minmax(0,1fr)]">
         {/* Left Inbox Rail */}
-        <div className="flex h-[480px] min-w-0 flex-col border-b border-white/[0.07] bg-[#141124] lg:h-full lg:border-r lg:border-b-0">
+        <div className="flex h-[480px] min-h-0 min-w-0 flex-col overflow-hidden border-b border-white/[0.07] bg-[#141124] lg:h-full lg:border-r lg:border-b-0">
           {/* Inbox Toolbar: Search + Status Filter */}
           <div className="shrink-0 space-y-2.5 border-b border-white/[0.07] bg-[#161229] p-3">
             <AdminSearchInput

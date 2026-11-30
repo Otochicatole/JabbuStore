@@ -170,27 +170,30 @@ export function HomeReviewsSection() {
     <section
       id="community-reviews"
       aria-label={t("home.recommendations.title")}
-      className="w-full bg-[#090612] border-y border-white/10 px-5 sm:px-8 lg:px-12 py-8 sm:py-10"
+      className="w-full bg-[#090612] border-y border-white/10 px-4 sm:px-6 lg:px-8 py-8 sm:py-10"
     >
-      <div className="mx-auto max-w-[1440px]">
-        {/* Continuous Looping Carousel */}
-        {loadingReviews ? (
+      {/* Continuous Looping Carousel (Full Width with subtle side padding) */}
+      {loadingReviews ? (
+        <div className="w-full">
           <div className="flex min-h-48 items-center justify-center rounded-[4px] border border-white/10 bg-[#120d1e] text-[#c3bdd9]">
             <Loader2 className="h-6 w-6 animate-spin" />
           </div>
-        ) : reviews.length === 0 ? (
+        </div>
+      ) : reviews.length === 0 ? (
+        <div className="w-full">
           <div className="rounded-[4px] border border-white/10 bg-[#120d1e] py-14 text-center">
             <p className="text-[14px] font-bold uppercase text-[#c3bdd9]">
               {t("home.reviews.empty")}
             </p>
           </div>
-        ) : (
-          <div
-            role="region"
-            aria-roledescription="carousel"
-            aria-label={t("home.recommendations.title")}
-            className="reviews-marquee-container relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]"
-          >
+        </div>
+      ) : (
+        <div
+          role="region"
+          aria-roledescription="carousel"
+          aria-label={t("home.recommendations.title")}
+          className="reviews-marquee-container relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_3%,black_97%,transparent)]"
+        >
             <div
               className={reviews.length > 1 ? "reviews-marquee-track gap-4 pr-4" : "flex gap-4"}
               style={{ "--reviews-marquee-duration": marqueeDuration } as CSSProperties}
@@ -262,8 +265,9 @@ export function HomeReviewsSection() {
           </div>
         )}
 
-        {/* Compact Steam Review Composer / Login Bar */}
-        <div className="mt-4 rounded-[4px] border border-white/10 bg-[#120d1e] p-4 sm:px-6 sm:py-4">
+      {/* Compact Steam Review Composer / Login Bar */}
+      <div className="mt-4 w-full">
+        <div className="rounded-[4px] border border-white/10 bg-[#120d1e] p-4 sm:px-6 sm:py-4">
           {checkingSession ? (
             <div className="flex min-h-12 items-center justify-center text-[#b7b1ce]">
               <Loader2 className="h-5 w-5 animate-spin" />

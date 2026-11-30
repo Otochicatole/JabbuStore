@@ -56,27 +56,29 @@ function UserTicketsPageContent() {
 
       {tickets.error && <TicketsError error={tickets.error} />}
 
-      {/* Mobile inline CreateTicketForm when user taps "Abrir ticket" on < lg */}
-      {!tickets.isDesktop && tickets.showCreateForm && (
-        <div className="mb-4 overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-xl lg:hidden">
-          <CreateTicketForm
-            creating={tickets.creating}
-            formError={tickets.formError}
-            message={tickets.message}
-            orderOptions={tickets.orderOptions}
-            orders={tickets.orders}
-            ordersLoading={tickets.ordersLoading}
-            selectedOrderId={tickets.selectedOrderId}
-            subject={tickets.subject}
-            onClose={tickets.handleCloseCreateForm}
-            onMessageChange={tickets.setMessage}
-            onOrderChange={tickets.setSelectedOrderId}
-            onSubmit={tickets.handleCreateTicket}
-            onSubjectChange={tickets.setSubject}
-            t={tickets.t}
-          />
-        </div>
-      )}
+      {/* Mobile Fullscreen CreateTicket Sheet (< lg) */}
+      {!tickets.isDesktop &&
+        tickets.showCreateForm &&
+        typeof document !== "undefined" && (
+          <div className="fixed inset-0 z-[120] h-dvh w-full bg-[#0c0a16] lg:hidden">
+            <CreateTicketForm
+              creating={tickets.creating}
+              formError={tickets.formError}
+              message={tickets.message}
+              orders={tickets.orders}
+              ordersLoading={tickets.ordersLoading}
+              selectedOrderId={tickets.selectedOrderId}
+              subject={tickets.subject}
+              mobileSheet
+              onClose={tickets.handleCloseCreateForm}
+              onMessageChange={tickets.setMessage}
+              onOrderChange={tickets.setSelectedOrderId}
+              onSubmit={tickets.handleCreateTicket}
+              onSubjectChange={tickets.setSubject}
+              t={tickets.t}
+            />
+          </div>
+        )}
 
       {/* Unified Split-Desk Helpdesk Workspace */}
       <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-white/[0.08] bg-[#110e1f] shadow-[0_18px_48px_rgba(0,0,0,0.4)] lg:h-[clamp(540px,calc(100dvh-195px),800px)] lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)]">

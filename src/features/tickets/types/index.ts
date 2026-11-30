@@ -6,4 +6,10 @@ export interface Order {
   totalPrice: number;
   botId?: string | null;
   bot?: { id?: string; name?: string | null } | null;
+  items?: {
+    id: string;
+    name: string;
+    price: number;
+    iconUrl?: string | null;
+  }[];
 }

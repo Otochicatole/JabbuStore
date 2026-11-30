@@ -120,7 +120,15 @@ function getNotificationTheme(resolvedTitle: string, resolvedContent: string, ty
   };
 }
 
-export function NotificationBell({ align = "right" }: { align?: "left" | "right" }) {
+export function NotificationBell({
+  align = "right",
+  shape = "pill",
+  minimal = false,
+}: {
+  align?: "left" | "right";
+  shape?: "pill" | "rounded";
+  minimal?: boolean;
+}) {
   const router = useRouter();
   const localizePath = useLocalizedPath();
   const { t } = useI18n();
@@ -176,8 +184,15 @@ export function NotificationBell({ align = "right" }: { align?: "left" | "right"
       {/* Bell Button Icon */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`relative flex h-10 w-10 items-center justify-center rounded-full border cursor-pointer transition-all duration-300 focus:outline-none hover:bg-white/[0.04]
-          ${isOpen ? "border-accent/60 bg-accent/10 text-accent shadow-[0_0_15px_rgba(217,70,239,0.25)]" : "border-white/5 text-white/70 hover:text-white"}`}
+        className={`relative flex items-center justify-center border cursor-pointer transition-all duration-300 focus:outline-none hover:bg-white/[0.04]
+          ${
+            shape === "rounded"
+              ? minimal
+                ? "h-9 w-9 rounded-md border-transparent bg-transparent hover:bg-white/[0.05]"
+                : "h-9 w-9 rounded-md border-white/10 bg-[#1a1630]"
+              : "h-10 w-10 rounded-full border-white/5"
+          }
+          ${isOpen ? "border-accent/60 bg-accent/10 text-accent shadow-[0_0_15px_rgba(217,70,239,0.25)]" : "text-white/70 hover:text-white"}`}
         aria-label={t("notifications.bell") || "Notificaciones"}
       >
         <Bell className={`h-4.5 w-4.5 transition-transform duration-300 ${isOpen ? "rotate-12 scale-110" : ""}`} />

@@ -492,7 +492,18 @@ function NotificationProviderContent({
   );
 }
 
-// Wrapper to safety support Suspense internally when reading search parameters in Next.js App Router
+const noopAsync = async () => {};
+
+const FALLBACK_NOTIFICATION_CONTEXT: NotificationContextValue = {
+  notifications: [],
+  unreadCount: 0,
+  isLoading: false,
+  markNotificationRead: noopAsync,
+  markAllNotificationsRead: noopAsync,
+  clearNotifications: noopAsync,
+};
+
+// Wrapper to safely support Suspense internally when reading search parameters in Next.js App Router
 export function NotificationProvider({
   actor,
   enabled,
@@ -503,7 +514,13 @@ export function NotificationProvider({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense fallback={children}>
+    <Suspense
+      fallback={
+        <NotificationContext.Provider value={FALLBACK_NOTIFICATION_CONTEXT}>
+          {children}
+        </NotificationContext.Provider>
+      }
+    >
       <NotificationProviderContent actor={actor} enabled={enabled}>
         {children}
       </NotificationProviderContent>

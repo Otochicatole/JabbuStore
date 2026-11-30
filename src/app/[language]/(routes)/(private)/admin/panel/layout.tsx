@@ -19,10 +19,9 @@ import {
   TicketPlus,
   Star,
   Trophy,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   Search,
-  ExternalLink,
   ArrowRight,
   type LucideIcon,
 } from "lucide-react";
@@ -78,11 +77,15 @@ function SidebarNav({
     <nav className="space-y-5" aria-label="Admin navigation">
       {groups.map((group) => (
         <div key={group.id} className="space-y-1">
-          {!collapsed && (
-            <p className="px-2.5 pb-1 text-[11px] font-semibold text-[#746e8d]">
-              {group.label}
-            </p>
-          )}
+          <div className="flex h-5 items-center px-2.5">
+            {collapsed ? (
+              <span aria-hidden="true" className="mx-auto h-px w-4 bg-white/10" />
+            ) : (
+              <p className="truncate text-[11px] font-semibold text-[#746e8d]">
+                {group.label}
+              </p>
+            )}
+          </div>
           <div className="space-y-0.5">
             {group.items.map((item) => {
               const active = isNavItemActive(normalizedPathname, item);
@@ -94,8 +97,8 @@ function SidebarNav({
                   onClick={() => setIsSidebarOpen(false)}
                   title={collapsed ? item.name : undefined}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] transition-colors ${
-                    collapsed ? "justify-center px-2" : ""
+                  className={`flex h-9 items-center rounded-md text-[13px] transition-colors ${
+                    collapsed ? "mx-auto w-9 justify-center p-0" : "gap-2.5 px-2.5"
                   } ${
                     active
                       ? "bg-accent text-white font-semibold"
@@ -307,7 +310,6 @@ export default function AdminLayout({
 
   const allNavItems = useMemo(() => navGroups.flatMap((group) => group.items), [navGroups]);
   const normalizedPathname = stripLocaleFromPathname(pathname);
-  const activeItem = allNavItems.find((item) => isNavItemActive(normalizedPathname, item));
 
   const filteredQuickItems = useMemo(() => {
     const q = quickQuery.trim().toLowerCase();
@@ -332,44 +334,57 @@ export default function AdminLayout({
         <div className="min-h-screen min-w-0 bg-[#0b0914] text-white flex flex-col md:flex-row overflow-x-hidden">
           {/* Sidebar */}
           <aside
-            className={`fixed inset-y-0 left-0 z-[60] flex flex-col border-r border-white/[0.07] bg-[#120f22] transition-all duration-200 ${
+            className={`group/aside fixed inset-y-0 left-0 z-[60] flex flex-col border-r border-white/[0.07] bg-[#120f22] transition-all duration-200 ${
               sidebarCollapsed ? "md:w-[72px]" : "md:w-64"
             } w-64 ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0`}
           >
-            {/* Brand Header */}
+            {/* Sidebar Utilities */}
             <div
-              className={`flex h-14 shrink-0 items-center border-b border-white/[0.07] px-4 ${
-                sidebarCollapsed ? "md:justify-center md:px-2" : "justify-between"
+              className={`shrink-0 border-b border-white/[0.07] px-3 py-3 space-y-2.5 ${
+                sidebarCollapsed ? "md:px-2" : ""
               }`}
             >
-              <Link
-                href={localizePath("/admin/panel/purchases")}
-                onClick={() => setIsSidebarOpen(false)}
-                className="flex min-w-0 items-center gap-2.5"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-white">
-                  JS
-                </span>
-                {!sidebarCollapsed && (
-                  <div className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-white leading-tight">
-                      JabbuStore
-                    </span>
-                    <span className="block truncate text-[11px] text-[#8e88a6]">
-                      {t("admin.controlPanel")}
-                    </span>
-                  </div>
-                )}
-              </Link>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setQuickOpen(true)}
+                  title={t("admin.nav.quickJump")}
+                  aria-label={t("admin.nav.quickJump")}
+                  className={`flex h-9 w-full items-center rounded-md border text-xs text-[#a39db9] transition-colors cursor-pointer ${
+                    sidebarCollapsed
+                      ? "md:mx-auto md:w-9 md:justify-center md:px-0 md:border-transparent md:bg-transparent md:hover:border-transparent md:hover:bg-white/[0.05] md:hover:text-white px-2.5 justify-between border-white/10 bg-[#1a1630] hover:border-white/20 hover:text-white"
+                      : "justify-between px-2.5 border-white/10 bg-[#1a1630] hover:border-white/20 hover:text-white"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Search className="h-3.5 w-3.5 shrink-0" />
+                    {!sidebarCollapsed && <span className="truncate">{t("admin.nav.quickJump")}</span>}
+                  </span>
+                  {!sidebarCollapsed && (
+                    <kbd className="shrink-0 rounded border border-white/10 bg-[#0d0a18] px-1.5 py-0.5 text-[10px] font-medium text-[#8e88a6]">
+                      Ctrl K
+                    </kbd>
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setIsSidebarOpen(false)}
-                aria-label="Close navigation"
-                className="rounded-md p-1.5 text-[#a39db9] hover:bg-white/[0.05] hover:text-white md:hidden cursor-pointer"
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarOpen(false)}
+                  aria-label="Close navigation"
+                  className="shrink-0 rounded-md p-2 text-[#a39db9] hover:bg-white/[0.05] hover:text-white md:hidden cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div
+                className={`flex items-center gap-2 ${
+                  sidebarCollapsed ? "md:justify-center" : "justify-between"
+                }`}
               >
-                <X className="h-4 w-4" />
-              </button>
+                {!sidebarCollapsed && <LanguageSwitcher compact shape="rounded" />}
+                <NotificationBell align="left" shape="rounded" minimal={sidebarCollapsed} />
+              </div>
             </div>
 
             {/* Navigation */}
@@ -393,29 +408,13 @@ export default function AdminLayout({
             </div>
 
             {/* Sidebar Footer */}
-            <div className="shrink-0 border-t border-white/[0.07] p-3 space-y-2">
-              <button
-                type="button"
-                onClick={toggleCollapsed}
-                title={sidebarCollapsed ? t("admin.nav.expandSidebar") : t("admin.nav.collapseSidebar")}
-                className={`hidden md:flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-[#9e98b6] hover:bg-white/[0.05] hover:text-white transition-colors cursor-pointer ${
-                  sidebarCollapsed ? "justify-center px-2" : ""
-                }`}
-              >
-                {sidebarCollapsed ? (
-                  <PanelLeftOpen className="h-4 w-4 shrink-0" />
-                ) : (
-                  <>
-                    <PanelLeftClose className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{t("admin.nav.collapseSidebar")}</span>
-                  </>
-                )}
-              </button>
-
-              {adminUser && (
+            {adminUser && (
+              <div className="shrink-0 border-t border-white/[0.07] p-3">
                 <div
-                  className={`flex items-center gap-2.5 rounded-md border border-white/[0.07] bg-[#17132b] p-2 ${
-                    sidebarCollapsed ? "md:flex-col md:p-1.5" : "justify-between"
+                  className={`flex items-center gap-2.5 rounded-md border p-2 ${
+                    sidebarCollapsed
+                      ? "md:flex-col md:gap-2 md:border-transparent md:bg-transparent md:p-0 border-white/[0.07] bg-[#17132b]"
+                      : "justify-between border-white/[0.07] bg-[#17132b]"
                   }`}
                 >
                   <div className={`flex min-w-0 items-center gap-2.5 ${sidebarCollapsed ? "md:justify-center" : ""}`}>
@@ -444,8 +443,23 @@ export default function AdminLayout({
                     <LogOut className="h-4 w-4" />
                   </button>
                 </div>
+              </div>
+            )}
+
+            {/* Floating Collapse Toggle */}
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              title={sidebarCollapsed ? t("admin.nav.expandSidebar") : t("admin.nav.collapseSidebar")}
+              aria-label={sidebarCollapsed ? t("admin.nav.expandSidebar") : t("admin.nav.collapseSidebar")}
+              className="hidden md:flex absolute top-1/2 -right-3.5 -translate-y-1/2 z-10 h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#1a1630] text-[#c2bdd6] shadow-md opacity-0 pointer-events-none group-hover/aside:opacity-100 group-hover/aside:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto hover:border-accent/60 hover:bg-[#231d3f] hover:text-white transition-all duration-200 cursor-pointer"
+            >
+              {sidebarCollapsed ? (
+                <ChevronRight className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronLeft className="h-3.5 w-3.5" />
               )}
-            </div>
+            </button>
           </aside>
 
           {/* Main Workspace Column */}
@@ -454,73 +468,17 @@ export default function AdminLayout({
               sidebarCollapsed ? "md:pl-[72px]" : "md:pl-64"
             }`}
           >
-            {/* Unified Topbar */}
-            <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#120f22]/95 px-4 sm:px-6">
-              <div className="flex min-w-0 items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setIsSidebarOpen(true)}
-                  aria-label="Open menu"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-[#1a1630] text-white md:hidden cursor-pointer"
-                >
-                  <Menu className="h-4 w-4" />
-                </button>
+            {/* Mobile Sidebar Trigger (replaces removed header on mobile) */}
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(true)}
+              aria-label="Open menu"
+              className="fixed top-3 left-3 z-50 flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-[#120f22]/90 text-white shadow-lg backdrop-blur md:hidden cursor-pointer"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
 
-                <div className="min-w-0 flex items-center gap-2 text-xs sm:text-sm">
-                  {activeItem ? (
-                    <>
-                      <span className="hidden sm:inline text-[#8e88a6] truncate">
-                        {activeItem.group}
-                      </span>
-                      <span className="hidden sm:inline text-white/20">/</span>
-                      <span className="truncate font-semibold text-white">
-                        {activeItem.name}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="truncate font-semibold text-white">
-                      {t("admin.brand")}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setQuickOpen(true)}
-                  className="hidden sm:inline-flex h-8 items-center gap-2 rounded-md border border-white/10 bg-[#1a1630] px-2.5 text-xs text-[#a39db9] hover:border-white/20 hover:text-white transition-colors cursor-pointer"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                  <span>{t("admin.nav.quickJump")}</span>
-                  <kbd className="rounded border border-white/10 bg-[#0d0a18] px-1.5 py-0.5 text-[10px] font-medium text-[#8e88a6]">
-                    Ctrl K
-                  </kbd>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setQuickOpen(true)}
-                  aria-label={t("admin.nav.quickJump")}
-                  className="flex h-8 w-8 items-center justify-center rounded-md border border-white/10 bg-[#1a1630] text-[#a39db9] hover:text-white sm:hidden cursor-pointer"
-                >
-                  <Search className="h-3.5 w-3.5" />
-                </button>
-
-                <Link
-                  href={localizePath("/")}
-                  className="hidden lg:inline-flex h-8 items-center gap-1.5 rounded-md border border-white/10 bg-[#1a1630] px-2.5 text-xs font-medium text-[#c2bdd6] hover:border-white/20 hover:text-white transition-colors"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>{t("admin.nav.viewStore")}</span>
-                </Link>
-
-                {adminUser && <NotificationBell />}
-                <LanguageSwitcher compact />
-              </div>
-            </header>
-
-            <div className="min-w-0 flex-1">{children}</div>
+            <div className="min-w-0 flex-1 pt-12 md:pt-0">{children}</div>
           </div>
 
           {/* Mobile Drawer Backdrop */}

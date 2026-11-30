@@ -16,7 +16,6 @@ import { useLocalizedPath } from "@/shared/i18n/useLocalizedPath";
 import { NotificationBell } from "@/features/notifications/ui/NotificationBell";
 import { useUpcomingDraws } from "@/shared/hooks/useUpcomingDraws";
 import { Radio } from "lucide-react";
-import { CurrencySelector } from "@/features/currency/ui/CurrencySelector";
 import { isJabbuMarketEnabled } from "@/shared/lib/features";
 
 const ALL_NAV_LINKS = [
@@ -158,11 +157,6 @@ export const Navbar = ({ onOpenCart }: { onOpenCart: () => void }) => {
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           {!isLoading && !isLoggedIn && (
             <div className="hidden sm:block">
-              <CurrencySelector compact />
-            </div>
-          )}
-          {!isLoading && !isLoggedIn && (
-            <div className="hidden sm:block">
               <LanguageSwitcher compact />
             </div>
           )}
@@ -253,11 +247,6 @@ export const Navbar = ({ onOpenCart }: { onOpenCart: () => void }) => {
                       {t("language.label")}
                     </span>
                     <LanguageSwitcher compact />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2.5">
-                    <span className="text-[9px] font-black uppercase tracking-wider text-white/40">{t("currency.label")}</span>
-                    <CurrencySelector compact />
                   </div>
 
                   {/* Links and Options */}
@@ -452,11 +441,6 @@ export const Navbar = ({ onOpenCart }: { onOpenCart: () => void }) => {
             className="border-t border-white/5 bg-background/95 backdrop-blur-lg nav:hidden overflow-hidden"
           >
             <div className="flex flex-col p-4 space-y-2">
-              {!isLoading && !isLoggedIn && (
-                <div className="flex justify-center pb-2">
-                  <CurrencySelector />
-                </div>
-              )}
               {!isLoading && !isLoggedIn && (
                 <div className="flex justify-center pb-2">
                   <LanguageSwitcher compact />

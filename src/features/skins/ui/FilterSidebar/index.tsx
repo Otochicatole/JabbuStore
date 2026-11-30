@@ -12,6 +12,7 @@ import {
 import { useI18n } from "@/shared/i18n/I18nProvider";
 import Image from "next/image";
 import { useCurrency } from "@/features/currency/context/CurrencyContext";
+import { CurrencySelector } from "@/features/currency/ui/CurrencySelector";
 
 type CatalogCategory = {
   value: string;
@@ -177,6 +178,13 @@ function FilterControls({
           </div>
           <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 border border-accent/20 rounded-lg" />
         </motion.button>
+      </div>
+
+      <div className="border-b border-white/5 pb-5">
+        <h3 className="text-[10px] font-bold text-muted uppercase tracking-widest mb-3">
+          {t("currency.label")}
+        </h3>
+        <CurrencySelector compact fullWidth />
       </div>
 
       <div className="border-b border-white/5 pb-5">

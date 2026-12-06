@@ -4,6 +4,8 @@ import type { Skin } from "../../domain/skin";
 export const CS2_VIEWER_ORIGIN = "https://3d.cs2screen.com";
 
 const SUPPORTED_VIEWER_NON_3D_TYPES = new Set([
+  "agent",
+  "charm",
   "container",
   "sticker",
   "patch",

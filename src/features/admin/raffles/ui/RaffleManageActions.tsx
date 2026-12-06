@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Loader2, Eye, EyeOff, Pencil, Play, RotateCcw, Trash2, Bot } from "lucide-react";
+import { Loader2, Eye, EyeOff, Pencil, Play, Pause, RotateCcw, Trash2, Bot } from "lucide-react";
 import { BACKEND_URL, fetchWithAuth } from "@/shared/lib/api";
 import { useI18n } from "@/shared/i18n/I18nProvider";
 import { AlertConfirmModal } from "@/shared/components/AlertConfirmModal";
@@ -31,7 +31,7 @@ interface FakeBotItem {
   name: string;
 }
 
-type PendingConfirmAction = "reactivate" | "cancel" | "draw" | "delete" | "hide" | "show" | null;
+type PendingConfirmAction = "reactivate" | "pause" | "resume" | "cancel" | "draw" | "delete" | "hide" | "show" | null;
 
 function toDatetimeLocalValue(iso: string) {
   const date = new Date(iso);
@@ -90,6 +90,7 @@ export function RaffleManageActions({
   const isCancelled = raffle.status === "CANCELLED";
   const isPending = raffle.status === "PENDING";
   const isActive = raffle.status === "ACTIVE";
+  const isPaused = raffle.status === "PAUSED";
   const isPublic = raffle.isPublic !== false;
   const hasSoldChances = (raffle.soldChances ?? 0) > 0;
   const canEdit = !isFinished;
@@ -120,8 +121,8 @@ export function RaffleManageActions({
         description: formDesc.trim() || null,
       };
 
+      payload.drawDate = new Date(formDrawDate).toISOString();
       if (!hasSoldChances) {
-        payload.drawDate = new Date(formDrawDate).toISOString();
         payload.ticketPrice = Number(formPrice);
         payload.maxTickets = formMaxTickets ? Number(formMaxTickets) : null;
       }
@@ -267,6 +268,22 @@ export function RaffleManageActions({
     setIsActionLoading(true);
     try {
       if (pendingAction === "reactivate") await executeReactivate();
+      if (pendingAction === "pause") {
+        await fetchWithAuth(`${BACKEND_URL}/raffles/admin/${raffle.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "PAUSED" }),
+        });
+        refresh();
+      }
+      if (pendingAction === "resume") {
+        await fetchWithAuth(`${BACKEND_URL}/raffles/admin/${raffle.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "ACTIVE" }),
+        });
+        refresh();
+      }
       if (pendingAction === "cancel") await executeCancel();
       if (pendingAction === "draw") await executeDraw();
       if (pendingAction === "delete") await executeDelete();
@@ -288,7 +305,21 @@ export function RaffleManageActions({
           type: "confirm" as const,
           confirmLabel: t("admin.rafflePurchases.reactivate"),
         }
-      : pendingAction === "cancel"
+      : pendingAction === "pause"
+        ? {
+            title: t("admin.raffles.pause"),
+            message: t("admin.raffles.confirmPause"),
+            type: "confirm" as const,
+            confirmLabel: t("admin.raffles.pause"),
+          }
+        : pendingAction === "resume"
+          ? {
+              title: t("admin.raffles.resume"),
+              message: t("admin.raffles.confirmResume"),
+              type: "confirm" as const,
+              confirmLabel: t("admin.raffles.resume"),
+            }
+          : pendingAction === "cancel"
         ? {
             title: t("raffles.cancelRaffle"),
             message: t("admin.rafflePurchases.confirmCancelRaffle"),
@@ -414,7 +445,29 @@ export function RaffleManageActions({
           {t("admin.rafflePurchases.deleteRaffle")}
         </button>
 
-        {isFinished && isPublic && (
+        {isActive && (
+          <button
+            type="button"
+            onClick={() => setPendingAction("pause")}
+            className={`${buttonBase} border border-amber-500/25 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20`}
+          >
+            <Pause className="h-3.5 w-3.5" />
+            {t("admin.raffles.pause")}
+          </button>
+        )}
+
+        {isPaused && (
+          <button
+            type="button"
+            onClick={() => setPendingAction("resume")}
+            className={`${buttonBase} border border-emerald-500/25 bg-emerald-500/12 text-emerald-300 hover:bg-emerald-500/20`}
+          >
+            <Play className="h-3.5 w-3.5" />
+            {t("admin.raffles.resume")}
+          </button>
+        )}
+
+        {isPublic && (
           <button
             type="button"
             onClick={() => setPendingAction("hide")}
@@ -425,7 +478,7 @@ export function RaffleManageActions({
           </button>
         )}
 
-        {isFinished && !isPublic && (
+        {!isPublic && (
           <button
             type="button"
             onClick={() => setPendingAction("show")}
@@ -626,7 +679,6 @@ export function RaffleManageActions({
                 value={formDrawDate}
                 onChange={(e) => setFormDrawDate(e.target.value)}
                 required
-                disabled={hasSoldChances}
                 className="h-9 w-full rounded-md border border-white/10 bg-[#0d0a18] px-3 text-xs text-white outline-none focus:border-accent disabled:opacity-50 [color-scheme:dark]"
               />
             </div>
